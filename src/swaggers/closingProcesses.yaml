@@ -1,0 +1,122 @@
+openapi: 3.0.3
+info:
+  title: Olivia Closing Processes API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: ClosingProcesses
+paths:
+  /v1/closing-processes:
+    post:
+      tags: [ClosingProcesses]
+      summary: Create closing process
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClosingProcessRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosingProcess"
+    get:
+      tags: [ClosingProcesses]
+      summary: List closing processes
+      parameters:
+        - in: query
+          name: listing_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: buyer_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 50 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0 }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClosingProcess"
+  /v1/closing-processes/{id}:
+    get:
+      tags: [ClosingProcesses]
+      summary: Get closing process
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Fetched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosingProcess"
+        "404":
+          description: Not found
+    put:
+      tags: [ClosingProcesses]
+      summary: Update closing process
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateClosingProcessRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosingProcess"
+        "404":
+          description: Not found
+components:
+  schemas:
+    CreateClosingProcessRequest:
+      type: object
+      required: [listing_id, buyer_id]
+      properties:
+        listing_id: { type: string, format: uuid }
+        buyer_id: { type: string, format: uuid }
+        flow_type: { type: string }
+        offer_id: { type: string, format: uuid, nullable: true }
+        deadline_at: { type: string, format: date-time }
+        metadata: { type: object }
+    UpdateClosingProcessRequest:
+      type: object
+      properties:
+        current_phase: { type: string }
+        current_status: { type: string }
+        deadline_at: { type: string, format: date-time, nullable: true }
+        metadata: { type: object }
+    ClosingProcess:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        listing_id: { type: string, format: uuid }
+        buyer_id: { type: string, format: uuid }
+        flow_type: { type: string }
+        current_phase: { type: string }
+        current_status: { type: string }
+        deadline_at: { type: string, format: date-time }
+        metadata: { type: object }

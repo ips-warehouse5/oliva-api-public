@@ -1,0 +1,704 @@
+tags:
+- name: Countries
+  description: Country management endpoints
+
+paths:
+  /v1/countries:
+    get:
+      tags: [ Countries ]
+      summary: Get all countries
+      description: Retrieve a paginated list of countries with optional filtering by active status
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 12
+      - in: query
+        name: is_active
+        description: Filter by active status
+        schema:
+          type: boolean
+      responses:
+        200:
+          description: Countries retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Countries retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      countries:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Country'
+                      pagination:
+                        type: object
+                        properties:
+                          currentPage:
+                            type: integer
+                            example: 1
+                          totalPage:
+                            type: integer
+                            example: 5
+                          totalRecords:
+                            type: integer
+                            example: 50
+        400:
+          description: Bad request - Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Page and limit must be positive integers"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to retrieve countries"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+    post:
+      tags: [ Countries ]
+      summary: Create a new country
+      description: Create a new country with required name and ISO code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ name, iso_code ]
+              properties:
+                name:
+                  type: string
+                  description: Country name
+                  example: "United States"
+                iso_code:
+                  type: string
+                  description: ISO country code (max 3 characters)
+                  maxLength: 3
+                  example: "USA"
+                flag_url:
+                  type: string
+                  nullable: true
+                  description: URL to country flag image
+                  example: "https://example.com/flags/usa.png"
+                is_active:
+                  type: boolean
+                  description: Whether the country is active
+                  default: true
+                  example: true
+      responses:
+        201:
+          description: Country created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country created successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 201
+                  data:
+                    $ref: '#/components/schemas/Country'
+        400:
+          description: Bad request - Missing required fields or invalid data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "'name' and 'iso_code' are required"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        409:
+          description: Conflict - Country with ISO code already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country with this ISO code already exists"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 409
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to create country"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+
+  /v1/countries/by-financing-type:
+    get:
+      tags: [ Countries ]
+      summary: Get countries by financing type
+      description: Retrieve all countries where lender products are available for a specific financing type
+      parameters:
+      - in: query
+        name: financing_type_id
+        required: true
+        description: Financing type ID
+        schema:
+          type: string
+          format: uuid
+      responses:
+        200:
+          description: Countries retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Countries retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Country'
+        400:
+          description: Bad request - Missing financing_type_id
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "financing_type_id is required"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to retrieve countries"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+
+  /v1/countries/{id}:
+    get:
+      tags: [ Countries ]
+      summary: Get a country by ID
+      description: Retrieve a specific country by its ID
+      parameters:
+      - in: path
+        name: id
+        required: true
+        description: Country ID
+        schema:
+          type: string
+          format: uuid
+      responses:
+        200:
+          description: Country retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    $ref: '#/components/schemas/Country'
+        400:
+          description: Bad request - Missing country ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country ID is required"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        404:
+          description: Country not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country not found"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 404
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to retrieve country"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+    put:
+      tags: [ Countries ]
+      summary: Update a country
+      description: Update an existing country's information
+      parameters:
+      - in: path
+        name: id
+        required: true
+        description: Country ID
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Country name
+                  example: "United States of America"
+                iso_code:
+                  type: string
+                  description: ISO country code (max 3 characters)
+                  maxLength: 3
+                  example: "USA"
+                flag_url:
+                  type: string
+                  nullable: true
+                  description: URL to country flag image
+                  example: "https://example.com/flags/usa.png"
+                is_active:
+                  type: boolean
+                  description: Whether the country is active
+                  example: true
+      responses:
+        200:
+          description: Country updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country updated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    $ref: '#/components/schemas/Country'
+        400:
+          description: Bad request - Missing ID or invalid data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "iso_code must be at most 3 characters"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        404:
+          description: Country not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country not found"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 404
+                  data:
+                    type: null
+                    example: null
+        409:
+          description: Conflict - ISO code already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country with ISO code 'USA' already exists"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 409
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to update country"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+    delete:
+      tags: [ Countries ]
+      summary: Delete a country
+      description: Soft delete a country (sets deleted_at timestamp)
+      parameters:
+      - in: path
+        name: id
+        required: true
+        description: Country ID
+        schema:
+          type: string
+          format: uuid
+      responses:
+        200:
+          description: Country deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country deleted successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country deleted successfully"
+        400:
+          description: Bad request - Missing country ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country ID is required"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        404:
+          description: Country not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Country not found"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 404
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to delete country"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+
+components:
+  schemas:
+    Country:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the country
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          description: Country name
+          example: "United States"
+        iso_code:
+          type: string
+          description: ISO country code
+          maxLength: 3
+          example: "USA"
+        flag_url:
+          type: string
+          nullable: true
+          description: URL to country flag image
+          example: "https://example.com/flags/usa.png"
+        is_active:
+          type: boolean
+          description: Whether the country is active
+          example: true
+        iso_length:
+          type: integer
+          nullable: true
+          description: Length of the ISO code
+          example: 3
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+          example: "2024-01-15T10:30:00Z"

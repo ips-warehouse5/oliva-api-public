@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oliva API - Admin Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #ddd;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+            animation: fadeIn 0.3s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+        }
+
+        .btn-warning {
+            background: #ed8936;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #dd6b20;
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .data-table button {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+
+        .response-box {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .response-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 13px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .success-message {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #742a2a;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #f56565;
+        }
+
+        .info-box {
+            background: #bee3f8;
+            color: #2c5282;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #4299e1;
+        }
+
+        .translation-inputs {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+        }
+
+        .translation-inputs h4 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏦 Oliva API Admin Panel</h1>
+            <p>Complete CRUD Operations for Languages, Lenders, Financing & Products</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('languages')">Languages</button>
+            <button class="tab" onclick="showTab('lenders')">Lenders</button>
+            <button class="tab" onclick="showTab('financing')">Financing Categories</button>
+            <button class="tab" onclick="showTab('financingTypes')">Financing Types</button>
+            <button class="tab" onclick="showTab('products')">Lender Products</button>
+            <button class="tab" onclick="showTab('employmentStatus')">Employment Status</button>
+            <button class="tab" onclick="showTab('cityAvailability')">Product City Availability</button>
+            <button class="tab" onclick="showTab('documentAdmin')">Document Admin</button>
+            <button class="tab" onclick="showTab('financingFlow')">Financing Flow</button>
+        </div>
+
+        <!-- Languages Tab -->
+        <div id="languages" class="tab-content active">
+            <div class="section">
+                <h2 class="section-title">Languages Management</h2>
+
+                <div class="info-box">
+                    <strong>Note:</strong> Languages are typically seeded in the database. This panel shows available languages.
+                </div>
+
+                <button class="btn-primary" onclick="getLanguages()">Get All Languages</button>
+
+                <div id="languagesResponse" class="response-box" style="display:none;">
+                    <pre id="languagesData"></pre>
+                </div>
+
+                <div id="languagesTable"></div>
+            </div>
+        </div>
+
+        <!-- Document Admin Tab -->
+        <div id="documentAdmin" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Document Types Management</h2>
+
+                <div class="info-box">
+                    <strong>Document Types:</strong> Define the types of documents required for financing applications (e.g., Passport, Bank Statement, etc.)
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Create Document Type</h3>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Code *</label>
+                        <input type="text" id="docTypeCode" placeholder="e.g., PASSPORT">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Category *</label>
+                        <select id="docTypeCategory">
+                            <option value="IDENTITY">IDENTITY</option>
+                            <option value="INCOME">INCOME</option>
+                            <option value="FINANCIAL">FINANCIAL</option>
+                            <option value="LEGAL">LEGAL</option>
+                            <option value="PROPERTY">PROPERTY</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Icon</label>
+                    <input type="text" id="docTypeIcon" placeholder="e.g., passport, bank, document">
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="createDocumentType()">Create Document Type</button>
+                    <button class="btn-success" onclick="getAllDocumentTypes()">Get All Document Types</button>
+                </div>
+
+                <div id="docTypeResponse"></div>
+                <div id="docTypesTable"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Document Requirements Management</h2>
+
+                <div class="info-box">
+                    <strong>Document Requirements:</strong> Map which documents are required for each financing type and buyer type combination.
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Create Single Requirement</h3>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Financing Type ID *</label>
+                        <input type="text" id="reqFinancingTypeId" placeholder="UUID">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Buyer Type ID (Employment Status) *</label>
+                        <input type="text" id="reqBuyerTypeId" placeholder="UUID">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Document Type ID *</label>
+                        <input type="text" id="reqDocumentTypeId" placeholder="UUID">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Is Required</label>
+                        <select id="reqIsRequired">
+                            <option value="true">Yes</option>
+                            <option value="false">No (Optional)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <input type="number" id="reqQuantity" value="1" min="1">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Display Order</label>
+                        <input type="number" id="reqDisplayOrder" value="0" min="0">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="createDocumentRequirement()">Create Requirement</button>
+                    <button class="btn-success" onclick="getAllDocumentRequirements()">Get All Requirements</button>
+                </div>
+
+                <div id="docReqResponse"></div>
+
+                <h3 style="margin-top: 40px; margin-bottom: 15px; color: #667eea;">Bulk Create Requirements</h3>
+
+                <div class="form-group">
+                    <label>Requirements (JSON Array) *</label>
+                    <textarea id="bulkRequirements" rows="10" placeholder='[
+  {
+    "financing_type_id": "uuid-here",
+    "buyer_type_id": "uuid-here",
+    "document_type_id": "uuid-here",
+    "is_required": true,
+    "quantity": 1,
+    "display_order": 1
+  }
+]'></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-success" onclick="bulkCreateDocumentRequirements()">Bulk Create Requirements</button>
+                </div>
+
+                <div id="bulkReqResponse"></div>
+                <div id="docReqsTable"></div>
+            </div>
+        </div>
+
+        <!-- Financing Flow Tab -->
+        <div id="financingFlow" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Customer Financing Flow</h2>
+
+                <div class="info-box">
+                    Select a financing type first. Then provide country, city, employment status, purchase price, down payment and repayment period.
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Financing Type *</label>
+                        <select id="flowFinancingType"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Country *</label>
+                        <select id="flowCountry" disabled></select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>City *</label>
+                        <select id="flowCity" disabled></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Employment Status *</label>
+                        <select id="flowEmploymentStatus" disabled></select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Purchase Price *</label>
+                        <input type="number" id="flowPurchasePrice" placeholder="e.g., 1000000" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Down Payment *</label>
+                        <input type="number" id="flowDownPayment" placeholder="e.g., 200000" disabled>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Repayment Period (years) *</label>
+                        <input type="number" id="flowRepaymentYears" placeholder="e.g., 25" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button class="btn-primary" id="flowSubmitBtn" disabled onclick="submitFinancingFlow()">Submit</button>
+                    </div>
+                </div>
+
+                <div id="financingFlowResponse" class="response-box" style="display:none;">
+                    <pre id="financingFlowData"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lenders Tab -->
+        <div id="lenders" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Create Lender</h2>
+
+                <div class="form-group">
+                    <label>Lender Name *</label>
+                    <input type="text" id="lenderName" placeholder="e.g., Emirates NBD">
+                </div>
+
+                <div class="form-group">
+                    <label>Logo URL</label>
+                    <input type="text" id="lenderLogo" placeholder="https://example.com/logo.png">
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Translations (Multi-language)</h3>
+
+                <div id="lenderTranslations">
+                    <div class="translation-inputs">
+                        <h4>English Translation</h4>
+                        <div class="form-group">
+                            <label>Language Code *</label>
+                            <input type="text" class="lenderLangCode" value="en" placeholder="en">
+                        </div>
+                        <div class="form-group">
+                            <label>Display Name *</label>
+                            <input type="text" class="lenderDisplayName" placeholder="Emirates NBD">
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-success" onclick="addLenderTranslation()">+ Add Another Language</button>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="createLender()">Create Lender</button>
+                    <button class="btn-warning" onclick="clearLenderForm()">Clear Form</button>
+                </div>
+
+                <div id="lenderResponse"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Manage Lenders</h2>
+
+                <button class="btn-primary" onclick="getAllLenders()">Get All Lenders</button>
+
+                <div id="lendersTable"></div>
+            </div>
+        </div>
+
+        <!-- Financing Categories Tab -->
+        <div id="financing" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Create Financing Category</h2>
+
+                <div class="form-group">
+                    <label>Slug *</label>
+                    <input type="text" id="categorySlug" placeholder="e.g., residential-mortgage">
+                </div>
+
+                <div class="form-group">
+                    <label>Is Active</label>
+                    <select id="categoryActive">
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Translations (Multi-language)</h3>
+
+                <div id="categoryTranslations">
+                    <div class="translation-inputs">
+                        <h4>English Translation</h4>
+                        <div class="form-group">
+                            <label>Language Code *</label>
+                            <input type="text" class="categoryLangCode" value="en" placeholder="en">
+                        </div>
+                        <div class="form-group">
+                            <label>Name *</label>
+                            <input type="text" class="categoryName" placeholder="Residential Mortgage">
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea class="categoryDescription" placeholder="Category description..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-success" onclick="addCategoryTranslation()">+ Add Another Language</button>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="createFinancingCategory()">Create Category</button>
+                    <button class="btn-warning" onclick="clearCategoryForm()">Clear Form</button>
+                </div>
+
+                <div id="categoryResponse"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Manage Financing Categories</h2>
+
+                <button class="btn-primary" onclick="getAllCategories()">Get All Categories</button>
+
+                <div id="categoriesTable"></div>
+            </div>
+        </div>
+
+        <!-- Financing Types Tab -->
+        <div id="financingTypes" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Create Financing Type</h2>
+
+                <div class="info-box">
+                    <strong>Note:</strong> Financing types belong to a financing category. Make sure you have created categories first.
+                </div>
+
+                <div class="form-group">
+                    <label>Financing Category ID *</label>
+                    <input type="text" id="typeFinancingCategoryId" placeholder="UUID of the category">
+                </div>
+
+                <div class="form-group">
+                    <label>Slug</label>
+                    <input type="text" id="typeSlug" placeholder="e.g., residential-mortgage">
+                </div>
+
+                <div class="form-group">
+                    <label>Is Active</label>
+                    <select id="typeActive">
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Translations (Multi-language)</h3>
+
+                <div id="typeTranslations">
+                    <div class="translation-inputs">
+                        <h4>English Translation</h4>
+                        <div class="form-group">
+                            <label>Language Code *</label>
+                            <input type="text" class="typeLangCode" value="en" placeholder="en">
+                        </div>
+                        <div class="form-group">
+                            <label>Title *</label>
+                            <input type="text" class="typeTitle" placeholder="Residential Mortgage">
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea class="typeDescription" placeholder="Type description..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-success" onclick="addTypeTranslation()">+ Add Another Language</button>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="createFinancingType()">Create Financing Type</button>
+                    <button class="btn-warning" onclick="clearTypeForm()">Clear Form</button>
+                </div>
+
+                <div id="typeResponse"></div>
+                <div id="typeResponseBox" class="response-box" style="display:none;">
+                    <pre id="typeResponseData"></pre>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Manage Financing Types</h2>
+
+                <div class="form-group">
+                    <label>Filter by Category (optional)</label>
+                    <input type="text" id="filterCategoryId" placeholder="Enter category UUID to filter">
+                </div>
+
+                <button class="btn-primary" onclick="getAllFinancingTypes()">Get All Financing Types</button>
+
+                <div id="typesTable"></div>
+            </div>
+        </div>
+
+        <!-- Lender Products Tab -->
+        <div id="products" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Create Lender Product</h2>
+
+                <div class="info-box">
+                    <strong>Important:</strong> Make sure you have created Lenders and Financing Types before creating products.
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Lender ID *</label>
+                        <input type="text" id="productLenderId" placeholder="UUID of the lender">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Financing Type ID</label>
+                        <input type="text" id="productFinancingTypeId" placeholder="UUID of financing type">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Product Code</label>
+                        <input type="text" id="productCode" placeholder="e.g., ENBD-RES-FIX-001">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Rate Type *</label>
+                        <select id="productRateType">
+                            <option value="fixed">Fixed</option>
+                            <option value="variable">Variable</option>
+                            <option value="mixed">Mixed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Headline Range Min (%)</label>
+                        <input type="number" step="0.001" id="productMinRate" placeholder="e.g., 3.5">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Headline Range Max (%)</label>
+                        <input type="number" step="0.001" id="productMaxRate" placeholder="e.g., 5.5">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Min Downpayment (%)</label>
+                        <input type="number" step="0.001" id="productMinDown" placeholder="e.g., 20">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Max LTV (%)</label>
+                        <input type="number" step="0.001" id="productMaxLtv" placeholder="e.g., 80">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Tenor Min (months)</label>
+                        <input type="number" id="productTenorMin" placeholder="e.g., 12">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Tenor Max (months)</label>
+                        <input type="number" id="productTenorMax" placeholder="e.g., 300">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Is Active</label>
+                    <select id="productActive">
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Translations (Multi-language)</h3>
+
+                <div id="productTranslations">
+                    <div class="translation-inputs">
+                        <h4>English Translation</h4>
+                        <div class="form-group">
+                            <label>Language Code *</label>
+                            <input type="text" class="productLangCode" value="en" placeholder="en">
+                        </div>
+                        <div class="form-group">
+                            <label>Product Name *</label>
+                            <input type="text" class="productName" placeholder="Fixed Rate Mortgage">
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea class="productDescription" placeholder="Product description..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-success" onclick="addProductTranslation()">+ Add Another Language</button>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="createLenderProduct()">Create Product</button>
+                    <button class="btn-warning" onclick="clearProductForm()">Clear Form</button>
+                </div>
+
+                <div id="productResponse"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Manage Lender Products</h2>
+
+                <button class="btn-primary" onclick="getAllProducts()">Get All Products</button>
+
+                <div id="productsTable"></div>
+            </div>
+        </div>
+
+        <!-- Employment Status Tab -->
+        <div id="employmentStatus" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Employment Status Management</h2>
+
+                <div class="info-box">
+                    <strong>Note:</strong> Manage employment statuses and their association with lender products.
+                </div>
+
+                <button class="btn-primary" onclick="getAllEmploymentStatuses()">Get All Employment Statuses</button>
+
+                <div id="employmentStatusesTable"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Add Employment Status to Lender Product</h2>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Lender Product ID *</label>
+                        <input type="text" id="empAddProductId" placeholder="UUID of lender product">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Employment Status ID *</label>
+                        <input type="text" id="empAddStatusId" placeholder="UUID of employment status">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-success" onclick="addEmploymentStatusToProduct()">Add Employment Status</button>
+                </div>
+
+                <div id="addEmploymentResponse"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">Remove Employment Status from Lender Product</h2>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Lender Product ID *</label>
+                        <input type="text" id="empRemoveProductId" placeholder="UUID of lender product">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Employment Status ID *</label>
+                        <input type="text" id="empRemoveStatusId" placeholder="UUID of employment status">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-danger" onclick="removeEmploymentStatusFromProduct()">Remove Employment Status</button>
+                </div>
+
+                <div id="removeEmploymentResponse"></div>
+            </div>
+        </div>
+
+        <!-- Product City Availability Tab -->
+        <div id="cityAvailability" class="tab-content">
+            <div class="section">
+                <h2 class="section-title">Manage Lender Product City Availability</h2>
+
+                <div class="info-box">
+                    <strong>Note:</strong> This section manages which cities each lender product is available in.
+                    Make sure you have created lender products and cities before managing availability.
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Create Single Availability</h3>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Lender Product ID *</label>
+                        <input type="text" id="availLenderProductId" placeholder="UUID of lender product">
+                    </div>
+
+                    <div class="form-group">
+                        <label>City ID *</label>
+                        <input type="text" id="availCityId" placeholder="UUID of city">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="createSingleAvailability()">Create Availability</button>
+                </div>
+
+                <div id="singleAvailResponse"></div>
+
+                <h3 style="margin-top: 40px; margin-bottom: 15px; color: #667eea;">Bulk Create Availabilities</h3>
+
+                <div class="form-group">
+                    <label>Lender Product ID *</label>
+                    <input type="text" id="bulkLenderProductId" placeholder="UUID of lender product">
+                </div>
+
+                <div class="form-group">
+                    <label>City IDs (comma-separated) *</label>
+                    <textarea id="bulkCityIds" placeholder="Enter city UUIDs separated by commas, e.g., uuid1, uuid2, uuid3"></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-success" onclick="createBulkAvailability()">Bulk Create</button>
+                </div>
+
+                <div id="bulkAvailResponse"></div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">View Availabilities</h2>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="getAllAvailabilities()">Get All Availabilities</button>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">Filter by City</h3>
+                <div class="form-group">
+                    <label>City ID</label>
+                    <input type="text" id="filterByCityId" placeholder="Enter city UUID">
+                </div>
+                <button class="btn-primary" onclick="getAvailabilitiesByCity()">Get Products by City</button>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">Filter by Lender Product</h3>
+                <div class="form-group">
+                    <label>Lender Product ID</label>
+                    <input type="text" id="filterByProductId" placeholder="Enter lender product UUID">
+                </div>
+                <button class="btn-primary" onclick="getAvailabilitiesByProduct()">Get Cities by Product</button>
+
+                <div id="availabilitiesTable"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Base URL - Change this to match your server
+        const API_BASE = 'http://192.168.1.180:8000/api/v1';
+
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Utility functions
+        function showMessage(elementId, message, type = 'success') {
+            const element = document.getElementById(elementId);
+            const className = type === 'success' ? 'success-message' : 'error-message';
+            element.innerHTML = `<div class="${className}">${message}</div>`;
+            setTimeout(() => {
+                element.innerHTML = '';
+            }, 5000);
+        }
+
+        function showResponse(elementId, data) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.querySelector('pre').textContent = JSON.stringify(data, null, 2);
+        }
+
+        // ======== FINANCING FLOW (progressive enable) ========
+        document.addEventListener('DOMContentLoaded', () => {
+            tryInitFinancingFlow();
+        });
+
+        async function tryInitFinancingFlow() {
+            const typeSelect = document.getElementById('flowFinancingType');
+            if (!typeSelect) return;
+
+            // Seed placeholders
+            setSelectOptions(typeSelect, [{ value: '', label: 'Loading financing types...' }]);
+            setSelectOptions(document.getElementById('flowCountry'), [{ value: '', label: 'Select financing type first' }]);
+            setSelectOptions(document.getElementById('flowCity'), [{ value: '', label: 'Select country first' }]);
+            setSelectOptions(document.getElementById('flowEmploymentStatus'), [{ value: '', label: 'Select city first' }]);
+
+            await Promise.all([
+                populateFinancingTypes(),
+                populateCountries(),
+                populateEmploymentStatuses()
+            ]);
+
+            // Wire up change handlers
+            typeSelect.addEventListener('change', onFlowTypeChanged);
+            document.getElementById('flowCountry').addEventListener('change', onFlowCountryChanged);
+            document.getElementById('flowCity').addEventListener('change', onFlowCityChanged);
+            document.getElementById('flowEmploymentStatus').addEventListener('change', onFlowEmploymentChanged);
+            document.getElementById('flowPurchasePrice').addEventListener('input', onFlowNumbersChanged);
+            document.getElementById('flowDownPayment').addEventListener('input', onFlowNumbersChanged);
+            document.getElementById('flowRepaymentYears').addEventListener('input', onFlowNumbersChanged);
+        }
+
+        function enableElement(id, enabled) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.disabled = !enabled;
+        }
+
+        function setSelectOptions(selectEl, options) {
+            if (!selectEl) return;
+            selectEl.innerHTML = '';
+            options.forEach(opt => {
+                const o = document.createElement('option');
+                o.value = opt.value;
+                o.textContent = opt.label;
+                selectEl.appendChild(o);
+            });
+        }
+
+        async function populateFinancingTypes() {
+            const select = document.getElementById('flowFinancingType');
+            try {
+                const res = await fetch(`${API_BASE}/admin-financing-types`);
+                const json = await res.json();
+                const list = json?.data?.financingTypes || json?.data || [];
+                const opts = [{ value: '', label: 'Select financing type' }].concat(
+                    (list || []).map(t => ({ value: t.id, label: t.slug || (t.id?.slice(0,8) + '...') }))
+                );
+                setSelectOptions(select, opts);
+            } catch (e) {
+                setSelectOptions(select, [{ value: '', label: 'Failed to load financing types' }]);
+            }
+        }
+
+        async function populateCountries() {
+            const select = document.getElementById('flowCountry');
+            try {
+                const res = await fetch(`${API_BASE}/countries`);
+                const json = await res.json();
+                const list = json?.data || [];
+                const opts = [{ value: '', label: 'Select country' }].concat(
+                    (list || []).map(c => ({ value: c.id, label: c.name || c.code || c.id }))
+                );
+                setSelectOptions(select, opts);
+            } catch (e) {
+                setSelectOptions(select, [{ value: '', label: 'Failed to load countries' }]);
+            }
+        }
+
+        async function populateCities(countryId) {
+            const select = document.getElementById('flowCity');
+            try {
+                const url = countryId ? `${API_BASE}/cities?country_id=${encodeURIComponent(countryId)}` : `${API_BASE}/cities`;
+                const res = await fetch(url);
+                const json = await res.json();
+                const list = json?.data || [];
+                const opts = [{ value: '', label: 'Select city' }].concat(
+                    (list || []).map(c => ({ value: c.id, label: c.name || c.id }))
+                );
+                setSelectOptions(select, opts);
+            } catch (e) {
+                setSelectOptions(select, [{ value: '', label: 'Failed to load cities' }]);
+            }
+        }
+
+        async function populateEmploymentStatuses() {
+            const select = document.getElementById('flowEmploymentStatus');
+            try {
+                const res = await fetch(`${API_BASE}/admin-employment-status`);
+                const json = await res.json();
+                const list = json?.data || [];
+                const opts = [{ value: '', label: 'Select employment status' }].concat(
+                    (list || []).map(s => ({ value: s.id, label: s.name || s.slug || s.id }))
+                );
+                setSelectOptions(select, opts);
+            } catch (e) {
+                setSelectOptions(select, [{ value: '', label: 'Failed to load employment statuses' }]);
+            }
+        }
+
+        function onFlowTypeChanged() {
+            const typeId = document.getElementById('flowFinancingType').value;
+            const enableNext = !!typeId;
+            enableElement('flowCountry', enableNext);
+            // Also allow choosing employment status and numbers after selecting a financing type
+            enableElement('flowEmploymentStatus', enableNext);
+            enableElement('flowPurchasePrice', enableNext);
+            enableElement('flowDownPayment', enableNext);
+            enableElement('flowRepaymentYears', enableNext);
+            onFlowNumbersChanged();
+        }
+
+        async function onFlowCountryChanged() {
+            const countryId = document.getElementById('flowCountry').value;
+            const enableNext = !!countryId;
+            enableElement('flowCity', enableNext);
+            if (enableNext) {
+                await populateCities(countryId);
+            }
+        }
+
+        async function onFlowCityChanged() {
+            const cityId = document.getElementById('flowCity').value;
+            const enableNext = !!cityId;
+            // City selection no longer gates employment status; keep existing state
+            void cityId; // no-op
+        }
+
+        function onFlowEmploymentChanged() {
+            const emp = document.getElementById('flowEmploymentStatus').value;
+            const enableNext = !!emp || !!document.getElementById('flowFinancingType').value;
+            enableElement('flowPurchasePrice', enableNext);
+            enableElement('flowDownPayment', enableNext);
+            enableElement('flowRepaymentYears', enableNext);
+            onFlowNumbersChanged();
+        }
+
+        function onFlowNumbersChanged() {
+            const price = parseFloat(document.getElementById('flowPurchasePrice').value);
+            const down = parseFloat(document.getElementById('flowDownPayment').value);
+            const years = parseInt(document.getElementById('flowRepaymentYears').value);
+            const valid = Number.isFinite(price) && price > 0 && Number.isFinite(down) && down >= 0 && Number.isFinite(years) && years > 0;
+            document.getElementById('flowSubmitBtn').disabled = !valid;
+        }
+
+        async function submitFinancingFlow() {
+            const payload = {
+                financing_type_id: document.getElementById('flowFinancingType').value || null,
+                country_id: document.getElementById('flowCountry').value || null,
+                city_id: document.getElementById('flowCity').value || null,
+                employment_status_id: document.getElementById('flowEmploymentStatus').value || null,
+                purchase_price: parseFloat(document.getElementById('flowPurchasePrice').value),
+                down_payment: parseFloat(document.getElementById('flowDownPayment').value),
+                repayment_period: parseInt(document.getElementById('flowRepaymentYears').value)
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/financing/recommend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                showResponse('financingFlowResponse', data);
+            } catch (e) {
+                showResponse('financingFlowResponse', { error: e?.message || 'Request failed' });
+            }
+        }
+
+        // ============= LANGUAGES =============
+        async function getLanguages() {
+            try {
+                const response = await fetch(`${API_BASE}/languages`);
+                const data = await response.json();
+
+                showResponse('languagesResponse', data);
+
+                if (data.data) {
+                    displayLanguagesTable(data.data);
+                }
+            } catch (error) {
+                document.getElementById('languagesData').textContent = 'Error: ' + error.message;
+            }
+        }
+
+        function displayLanguagesTable(languages) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Code</th>
+                            <th>Is Active</th>
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            languages.forEach(lang => {
+                html += `
+                    <tr>
+                        <td>${lang.id}</td>
+                        <td>${lang.name || 'N/A'}</td>
+                        <td>${lang.code || 'N/A'}</td>
+                        <td>${lang.is_active ? '✅' : '❌'}</td>
+                        <td>${new Date(lang.created_at).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('languagesTable').innerHTML = html;
+        }
+
+        // ============= LENDERS =============
+        function addLenderTranslation() {
+            const container = document.getElementById('lenderTranslations');
+            const div = document.createElement('div');
+            div.className = 'translation-inputs';
+            div.innerHTML = `
+                <h4>New Translation</h4>
+                <div class="form-group">
+                    <label>Language Code *</label>
+                    <input type="text" class="lenderLangCode" placeholder="ar, es, fr...">
+                </div>
+                <div class="form-group">
+                    <label>Display Name *</label>
+                    <input type="text" class="lenderDisplayName" placeholder="Bank name in this language">
+                </div>
+                <button class="btn-danger" onclick="this.parentElement.remove()">Remove</button>
+            `;
+            container.appendChild(div);
+        }
+
+        async function createLender() {
+            const name = document.getElementById('lenderName').value;
+            const logo = document.getElementById('lenderLogo').value;
+
+            const translations = [];
+            const langCodes = document.querySelectorAll('.lenderLangCode');
+            const displayNames = document.querySelectorAll('.lenderDisplayName');
+
+            for (let i = 0; i < langCodes.length; i++) {
+                if (langCodes[i].value && displayNames[i].value) {
+                    translations.push({
+                        lang_code: langCodes[i].value,
+                        display_name: displayNames[i].value
+                    });
+                }
+            }
+
+            const payload = {
+                name,
+                logo_asset_url: logo || null,
+                translations
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lenders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('lenderResponse', 'Lender created successfully!', 'success');
+                    showResponse('lenderResponse', data);
+                    clearLenderForm();
+                } else {
+                    showMessage('lenderResponse', data.message || 'Error creating lender', 'error');
+                }
+            } catch (error) {
+                showMessage('lenderResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function clearLenderForm() {
+            document.getElementById('lenderName').value = '';
+            document.getElementById('lenderLogo').value = '';
+
+            // Reset translations to just one English input
+            document.getElementById('lenderTranslations').innerHTML = `
+                <div class="translation-inputs">
+                    <h4>English Translation</h4>
+                    <div class="form-group">
+                        <label>Language Code *</label>
+                        <input type="text" class="lenderLangCode" value="en" placeholder="en">
+                    </div>
+                    <div class="form-group">
+                        <label>Display Name *</label>
+                        <input type="text" class="lenderDisplayName" placeholder="Emirates NBD">
+                    </div>
+                </div>
+            `;
+        }
+
+        async function getAllLenders() {
+            try {
+                const response = await fetch(`${API_BASE}/admin-lenders`);
+                const data = await response.json();
+
+                console.log('Lenders API Response:', data);
+
+                // Handle different response structures
+                let lenders = null;
+
+                if (data.data) {
+                    if (Array.isArray(data.data)) {
+                        // Direct array response
+                        lenders = data.data;
+                    } else if (data.data.lenders) {
+                        // Paginated response with lenders property
+                        lenders = data.data.lenders;
+                    }
+                }
+
+                if (lenders && lenders.length > 0) {
+                    displayLendersTable(lenders);
+                } else {
+                    document.getElementById('lendersTable').innerHTML =
+                        '<div class="info-box">No lenders found. Create your first lender above!</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching lenders:', error);
+                document.getElementById('lendersTable').innerHTML =
+                    `<div class="error-message">Error fetching lenders: ${error.message}</div>`;
+            }
+        }
+
+        function displayLendersTable(lenders) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Logo</th>
+                            <th>Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            lenders.forEach(lender => {
+                html += `
+                    <tr>
+                        <td>${lender.id.substring(0, 8)}...</td>
+                        <td><strong>${lender.name}</strong></td>
+                        <td>${lender.logo_asset_url ? '🖼️' : 'No logo'}</td>
+                        <td>${lender.created_at ? new Date(lender.created_at).toLocaleDateString() : 'N/A'}</td>
+                        <td>
+                            <button class="btn-warning" onclick="viewLender('${lender.id}')">View</button>
+                            <button class="btn-danger" onclick="deleteLender('${lender.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('lendersTable').innerHTML = html;
+        }
+
+        async function viewLender(id) {
+            try {
+                const response = await fetch(`${API_BASE}/admin-lenders/${id}`);
+                const data = await response.json();
+                alert(JSON.stringify(data, null, 2));
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteLender(id) {
+            if (!confirm('Are you sure you want to delete this lender?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lenders/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Lender deleted successfully!');
+                    getAllLenders();
+                } else {
+                    alert(data.message || 'Error deleting lender');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // ============= FINANCING CATEGORIES =============
+        function addCategoryTranslation() {
+            const container = document.getElementById('categoryTranslations');
+            const div = document.createElement('div');
+            div.className = 'translation-inputs';
+            div.innerHTML = `
+                <h4>New Translation</h4>
+                <div class="form-group">
+                    <label>Language Code *</label>
+                    <input type="text" class="categoryLangCode" placeholder="ar, es, fr...">
+                </div>
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" class="categoryName" placeholder="Category name in this language">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea class="categoryDescription" placeholder="Description in this language..."></textarea>
+                </div>
+                <button class="btn-danger" onclick="this.parentElement.remove()">Remove</button>
+            `;
+            container.appendChild(div);
+        }
+
+        async function createFinancingCategory() {
+            const slug = document.getElementById('categorySlug').value;
+            const isActive = document.getElementById('categoryActive').value === 'true';
+
+            const translations = [];
+            const langCodes = document.querySelectorAll('.categoryLangCode');
+            const names = document.querySelectorAll('.categoryName');
+            const descriptions = document.querySelectorAll('.categoryDescription');
+
+            for (let i = 0; i < langCodes.length; i++) {
+                if (langCodes[i].value && names[i].value) {
+                    translations.push({
+                        lang_code: langCodes[i].value,
+                        name: names[i].value,
+                        description: descriptions[i].value || null
+                    });
+                }
+            }
+
+            const payload = {
+                slug,
+                is_active: isActive,
+                translations
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('categoryResponse', 'Financing category created successfully!', 'success');
+                    showResponse('categoryResponse', data);
+                    clearCategoryForm();
+                } else {
+                    showMessage('categoryResponse', data.message || 'Error creating category', 'error');
+                }
+            } catch (error) {
+                showMessage('categoryResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function clearCategoryForm() {
+            document.getElementById('categorySlug').value = '';
+            document.getElementById('categoryActive').value = 'true';
+
+            document.getElementById('categoryTranslations').innerHTML = `
+                <div class="translation-inputs">
+                    <h4>English Translation</h4>
+                    <div class="form-group">
+                        <label>Language Code *</label>
+                        <input type="text" class="categoryLangCode" value="en" placeholder="en">
+                    </div>
+                    <div class="form-group">
+                        <label>Name *</label>
+                        <input type="text" class="categoryName" placeholder="Residential Mortgage">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea class="categoryDescription" placeholder="Category description..."></textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function getAllCategories() {
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing`);
+                const data = await response.json();
+
+                if (data.data && data.data.categories) {
+                    displayCategoriesTable(data.data.categories);
+                }
+            } catch (error) {
+                alert('Error fetching categories: ' + error.message);
+            }
+        }
+
+        function displayCategoriesTable(categories) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Slug</th>
+                            <th>Is Active</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            categories.forEach(category => {
+                html += `
+                    <tr>
+                        <td>${category.id}</td>
+                        <td>${category.slug}</td>
+                        <td>${category.is_active ? '✅' : '❌'}</td>
+                        <td>
+                            <button class="btn-warning" onclick="viewCategory('${category.id}')">View</button>
+                            <button class="btn-danger" onclick="deleteCategory('${category.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('categoriesTable').innerHTML = html;
+        }
+
+        async function viewCategory(id) {
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/${id}`);
+                const data = await response.json();
+                alert(JSON.stringify(data, null, 2));
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteCategory(id) {
+            if (!confirm('Are you sure you want to delete this category?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Category deleted successfully!');
+                    getAllCategories();
+                } else {
+                    alert(data.message || 'Error deleting category');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // ============= FINANCING TYPES =============
+        function addTypeTranslation() {
+            const container = document.getElementById('typeTranslations');
+            const div = document.createElement('div');
+            div.className = 'translation-inputs';
+            div.innerHTML = `
+                <h4>New Translation</h4>
+                <div class="form-group">
+                    <label>Language Code *</label>
+                    <input type="text" class="typeLangCode" placeholder="ar, es, fr...">
+                </div>
+                <div class="form-group">
+                    <label>Title *</label>
+                    <input type="text" class="typeTitle" placeholder="Type title in this language">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea class="typeDescription" placeholder="Description in this language..."></textarea>
+                </div>
+                <button class="btn-danger" onclick="this.parentElement.remove()">Remove</button>
+            `;
+            container.appendChild(div);
+        }
+
+        async function createFinancingType() {
+            const categoryId = document.getElementById('typeFinancingCategoryId').value;
+            const slug = document.getElementById('typeSlug').value;
+            const isActive = document.getElementById('typeActive').value === 'true';
+
+            const translations = [];
+            const langCodes = document.querySelectorAll('.typeLangCode');
+            const titles = document.querySelectorAll('.typeTitle');
+            const descriptions = document.querySelectorAll('.typeDescription');
+
+            for (let i = 0; i < langCodes.length; i++) {
+                if (langCodes[i].value && titles[i].value) {
+                    translations.push({
+                        lang_code: langCodes[i].value,
+                        title: titles[i].value,
+                        description: descriptions[i].value || null
+                    });
+                }
+            }
+
+            const payload = {
+                financing_category_id: categoryId,
+                slug: slug || null,
+                is_active: isActive,
+                translations
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing-types`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('typeResponse', 'Financing type created successfully!', 'success');
+                    document.getElementById('typeResponseBox').style.display = 'block';
+                    document.getElementById('typeResponseData').textContent = JSON.stringify(data, null, 2);
+                    clearTypeForm();
+                } else {
+                    showMessage('typeResponse', data.meta?.message || 'Error creating financing type', 'error');
+                }
+            } catch (error) {
+                showMessage('typeResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function clearTypeForm() {
+            document.getElementById('typeFinancingCategoryId').value = '';
+            document.getElementById('typeSlug').value = '';
+            document.getElementById('typeActive').value = 'true';
+
+            document.getElementById('typeTranslations').innerHTML = `
+                <div class="translation-inputs">
+                    <h4>English Translation</h4>
+                    <div class="form-group">
+                        <label>Language Code *</label>
+                        <input type="text" class="typeLangCode" value="en" placeholder="en">
+                    </div>
+                    <div class="form-group">
+                        <label>Title *</label>
+                        <input type="text" class="typeTitle" placeholder="Residential Mortgage">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea class="typeDescription" placeholder="Type description..."></textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function getAllFinancingTypes() {
+            try {
+                const categoryFilter = document.getElementById('filterCategoryId').value;
+                let url = `${API_BASE}/admin-financing-types`;
+
+                if (categoryFilter) {
+                    url += `?category_id=${categoryFilter}`;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                console.log('Financing Types API Response:', data);
+
+                if (data.data && data.data.financingTypes) {
+                    displayFinancingTypesTable(data.data.financingTypes);
+                } else {
+                    document.getElementById('typesTable').innerHTML =
+                        '<div class="info-box">No financing types found. Create your first type above!</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching financing types:', error);
+                document.getElementById('typesTable').innerHTML =
+                    `<div class="error-message">Error fetching financing types: ${error.message}</div>`;
+            }
+        }
+
+        function displayFinancingTypesTable(types) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Slug</th>
+                            <th>Category ID</th>
+                            <th>Is Active</th>
+                            <th>Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            types.forEach(type => {
+                html += `
+                    <tr>
+                        <td>${type.id.substring(0, 8)}...</td>
+                        <td><strong>${type.slug || 'N/A'}</strong></td>
+                        <td>${type.financing_category_id ? type.financing_category_id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${type.is_active ? '✅' : '❌'}</td>
+                        <td>${type.created_at ? new Date(type.created_at).toLocaleDateString() : 'N/A'}</td>
+                        <td>
+                            <button class="btn-warning" onclick="viewFinancingType('${type.id}')">View</button>
+                            <button class="btn-danger" onclick="deleteFinancingType('${type.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('typesTable').innerHTML = html;
+        }
+
+        async function viewFinancingType(id) {
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing-types/${id}`);
+                const data = await response.json();
+                alert(JSON.stringify(data, null, 2));
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteFinancingType(id) {
+            if (!confirm('Are you sure you want to delete this financing type?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing-types/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Financing type deleted successfully!');
+                    getAllFinancingTypes();
+                } else {
+                    alert(data.meta?.message || 'Error deleting financing type');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // ============= LENDER PRODUCTS =============
+        function addProductTranslation() {
+            const container = document.getElementById('productTranslations');
+            const div = document.createElement('div');
+            div.className = 'translation-inputs';
+            div.innerHTML = `
+                <h4>New Translation</h4>
+                <div class="form-group">
+                    <label>Language Code *</label>
+                    <input type="text" class="productLangCode" placeholder="ar, es, fr...">
+                </div>
+                <div class="form-group">
+                    <label>Product Name *</label>
+                    <input type="text" class="productName" placeholder="Product name in this language">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea class="productDescription" placeholder="Description in this language..."></textarea>
+                </div>
+                <button class="btn-danger" onclick="this.parentElement.remove()">Remove</button>
+            `;
+            container.appendChild(div);
+        }
+
+        async function createLenderProduct() {
+            const lenderId = document.getElementById('productLenderId').value;
+            const financingTypeId = document.getElementById('productFinancingTypeId').value;
+            const productCode = document.getElementById('productCode').value;
+            const rateType = document.getElementById('productRateType').value;
+            const minRate = document.getElementById('productMinRate').value;
+            const maxRate = document.getElementById('productMaxRate').value;
+            const minDown = document.getElementById('productMinDown').value;
+            const maxLtv = document.getElementById('productMaxLtv').value;
+            const tenorMin = document.getElementById('productTenorMin').value;
+            const tenorMax = document.getElementById('productTenorMax').value;
+            const isActive = document.getElementById('productActive').value === 'true';
+
+            const translations = [];
+            const langCodes = document.querySelectorAll('.productLangCode');
+            const names = document.querySelectorAll('.productName');
+            const descriptions = document.querySelectorAll('.productDescription');
+
+            for (let i = 0; i < langCodes.length; i++) {
+                if (langCodes[i].value && names[i].value) {
+                    translations.push({
+                        lang_code: langCodes[i].value,
+                        name: names[i].value,
+                        description: descriptions[i].value || null
+                    });
+                }
+            }
+
+            const payload = {
+                lender_id: lenderId,
+                financing_type_id: financingTypeId || null,
+                product_code: productCode || null,
+                rate_type: rateType,
+                headline_range_min_pct: minRate ? parseFloat(minRate) : null,
+                headline_range_max_pct: maxRate ? parseFloat(maxRate) : null,
+                min_downpayment_pct: minDown ? parseFloat(minDown) : null,
+                max_ltv_pct: maxLtv ? parseFloat(maxLtv) : null,
+                tenor_min: tenorMin ? parseInt(tenorMin) : null,
+                tenor_max: tenorMax ? parseInt(tenorMax) : null,
+                is_active: isActive,
+                translations
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-products`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('productResponse', 'Lender product created successfully!', 'success');
+                    showResponse('productResponse', data);
+                    clearProductForm();
+                } else {
+                    showMessage('productResponse', data.message || 'Error creating product', 'error');
+                }
+            } catch (error) {
+                showMessage('productResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function clearProductForm() {
+            document.getElementById('productLenderId').value = '';
+            document.getElementById('productFinancingTypeId').value = '';
+            document.getElementById('productCode').value = '';
+            document.getElementById('productRateType').value = 'fixed';
+            document.getElementById('productMinRate').value = '';
+            document.getElementById('productMaxRate').value = '';
+            document.getElementById('productMinDown').value = '';
+            document.getElementById('productMaxLtv').value = '';
+            document.getElementById('productTenorMin').value = '';
+            document.getElementById('productTenorMax').value = '';
+            document.getElementById('productActive').value = 'true';
+
+            document.getElementById('productTranslations').innerHTML = `
+                <div class="translation-inputs">
+                    <h4>English Translation</h4>
+                    <div class="form-group">
+                        <label>Language Code *</label>
+                        <input type="text" class="productLangCode" value="en" placeholder="en">
+                    </div>
+                    <div class="form-group">
+                        <label>Product Name *</label>
+                        <input type="text" class="productName" placeholder="Fixed Rate Mortgage">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea class="productDescription" placeholder="Product description..."></textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function getAllProducts() {
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-products`);
+                const data = await response.json();
+
+                console.log('Products API Response:', data);
+
+                // Handle different response structures
+                let products = null;
+
+                if (data.data) {
+                    if (Array.isArray(data.data)) {
+                        // Direct array response
+                        products = data.data;
+                    } else if (data.data.products) {
+                        // Paginated response with products property
+                        products = data.data.products;
+                    } else if (data.data.lenderProducts) {
+                        // Alternative property name
+                        products = data.data.lenderProducts;
+                    }
+                }
+
+                if (products && products.length > 0) {
+                    displayProductsTable(products);
+                } else {
+                    document.getElementById('productsTable').innerHTML =
+                        '<div class="info-box">No products found. Create your first product above!</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching products:', error);
+                document.getElementById('productsTable').innerHTML =
+                    `<div class="error-message">Error fetching products: ${error.message}</div>`;
+            }
+        }
+
+        function displayProductsTable(products) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Product Code</th>
+                            <th>Rate Type</th>
+                            <th>Min Rate</th>
+                            <th>Max Rate</th>
+                            <th>Tenor</th>
+                            <th>Is Active</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            products.forEach(product => {
+                const tenorRange = product.tenor_min && product.tenor_max
+                    ? `${product.tenor_min}-${product.tenor_max}m`
+                    : product.term_months
+                    ? `${product.term_months}m`
+                    : 'N/A';
+
+                html += `
+                    <tr>
+                        <td>${product.id ? product.id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td><strong>${product.product_code || 'N/A'}</strong></td>
+                        <td>${product.rate_type}</td>
+                        <td>${product.headline_range_min_pct !== null && product.headline_range_min_pct !== undefined ? product.headline_range_min_pct + '%' : 'N/A'}</td>
+                        <td>${product.headline_range_max_pct !== null && product.headline_range_max_pct !== undefined ? product.headline_range_max_pct + '%' : 'N/A'}</td>
+                        <td>${tenorRange}</td>
+                        <td>${product.is_active ? '✅' : '❌'}</td>
+                        <td>
+                            <button class="btn-warning" onclick="viewProduct('${product.id}')">View</button>
+                            <button class="btn-danger" onclick="deleteProduct('${product.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('productsTable').innerHTML = html;
+        }
+
+        async function viewProduct(id) {
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-products/${id}`);
+                const data = await response.json();
+                alert(JSON.stringify(data, null, 2));
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteProduct(id) {
+            if (!confirm('Are you sure you want to delete this product?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-products/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Product deleted successfully!');
+                    getAllProducts();
+                } else {
+                    alert(data.message || 'Error deleting product');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // ============= EMPLOYMENT STATUS =============
+        async function getAllEmploymentStatuses() {
+            try {
+                const response = await fetch(`${API_BASE}/admin-employment-status`);
+                const data = await response.json();
+
+                console.log('Employment Statuses API Response:', data);
+
+                let statuses = null;
+
+                if (data.data) {
+                    if (Array.isArray(data.data)) {
+                        statuses = data.data;
+                    } else if (data.data.employmentStatuses) {
+                        statuses = data.data.employmentStatuses;
+                    }
+                }
+
+                if (statuses && statuses.length > 0) {
+                    displayEmploymentStatusesTable(statuses);
+                } else {
+                    document.getElementById('employmentStatusesTable').innerHTML =
+                        '<div class="info-box">No employment statuses found.</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching employment statuses:', error);
+                document.getElementById('employmentStatusesTable').innerHTML =
+                    `<div class="error-message">Error fetching employment statuses: ${error.message}</div>`;
+            }
+        }
+
+        function displayEmploymentStatusesTable(statuses) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Label</th>
+                            <th>Sort Order</th>
+                            <th>Is Active</th>
+                            <th>Created At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            statuses.forEach(status => {
+                html += `
+                    <tr>
+                        <td>${status.id ? status.id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td><strong>${status.label || 'N/A'}</strong></td>
+                        <td>${status.sort_order !== null && status.sort_order !== undefined ? status.sort_order : 'N/A'}</td>
+                        <td>${status.is_active ? '✅' : '❌'}</td>
+                        <td>${status.created_at ? new Date(status.created_at).toLocaleDateString() : 'N/A'}</td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('employmentStatusesTable').innerHTML = html;
+        }
+
+        async function addEmploymentStatusToProduct() {
+            const lenderProductId = document.getElementById('empAddProductId').value;
+            const employmentStatusId = document.getElementById('empAddStatusId').value;
+
+            if (!lenderProductId || !employmentStatusId) {
+                showMessage('addEmploymentResponse', 'Please provide both Lender Product ID and Employment Status ID', 'error');
+                return;
+            }
+
+            const payload = {
+                lender_product_id: lenderProductId,
+                employment_status_id: employmentStatusId
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-employment-status/lender-product/add`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('addEmploymentResponse', 'Employment status added to lender product successfully!', 'success');
+                    showResponse('addEmploymentResponse', data);
+                    document.getElementById('empAddProductId').value = '';
+                    document.getElementById('empAddStatusId').value = '';
+                } else {
+                    showMessage('addEmploymentResponse', data.message || 'Error adding employment status', 'error');
+                }
+            } catch (error) {
+                showMessage('addEmploymentResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        async function removeEmploymentStatusFromProduct() {
+            const lenderProductId = document.getElementById('empRemoveProductId').value;
+            const employmentStatusId = document.getElementById('empRemoveStatusId').value;
+
+            if (!lenderProductId || !employmentStatusId) {
+                showMessage('removeEmploymentResponse', 'Please provide both Lender Product ID and Employment Status ID', 'error');
+                return;
+            }
+
+            const payload = {
+                lender_product_id: lenderProductId,
+                employment_status_id: employmentStatusId
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-employment-status/lender-product/remove`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('removeEmploymentResponse', 'Employment status removed from lender product successfully!', 'success');
+                    showResponse('removeEmploymentResponse', data);
+                    document.getElementById('empRemoveProductId').value = '';
+                    document.getElementById('empRemoveStatusId').value = '';
+                } else {
+                    showMessage('removeEmploymentResponse', data.message || 'Error removing employment status', 'error');
+                }
+            } catch (error) {
+                showMessage('removeEmploymentResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        // ============= LENDER PRODUCT CITY AVAILABILITY =============
+        async function createSingleAvailability() {
+            const lenderProductId = document.getElementById('availLenderProductId').value;
+            const cityId = document.getElementById('availCityId').value;
+
+            if (!lenderProductId || !cityId) {
+                showMessage('singleAvailResponse', 'Please provide both Lender Product ID and City ID', 'error');
+                return;
+            }
+
+            const payload = {
+                lender_product_id: lenderProductId,
+                city_id: cityId
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-product-city-availability`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('singleAvailResponse', 'City availability created successfully!', 'success');
+                    showResponse('singleAvailResponse', data);
+                    document.getElementById('availLenderProductId').value = '';
+                    document.getElementById('availCityId').value = '';
+                } else {
+                    showMessage('singleAvailResponse', data.message || 'Error creating availability', 'error');
+                }
+            } catch (error) {
+                showMessage('singleAvailResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        async function createBulkAvailability() {
+            const lenderProductId = document.getElementById('bulkLenderProductId').value;
+            const cityIdsText = document.getElementById('bulkCityIds').value;
+
+            if (!lenderProductId || !cityIdsText) {
+                showMessage('bulkAvailResponse', 'Please provide Lender Product ID and City IDs', 'error');
+                return;
+            }
+
+            // Parse comma-separated city IDs and trim whitespace
+            const cityIds = cityIdsText.split(',').map(id => id.trim()).filter(id => id);
+
+            const payload = {
+                lender_product_id: lenderProductId,
+                city_ids: cityIds
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-product-city-availability/bulk`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('bulkAvailResponse', `Successfully created ${cityIds.length} city availabilities!`, 'success');
+                    showResponse('bulkAvailResponse', data);
+                    document.getElementById('bulkLenderProductId').value = '';
+                    document.getElementById('bulkCityIds').value = '';
+                } else {
+                    showMessage('bulkAvailResponse', data.message || 'Error creating bulk availabilities', 'error');
+                }
+            } catch (error) {
+                showMessage('bulkAvailResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        async function getAllAvailabilities() {
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-product-city-availability`);
+                const data = await response.json();
+
+                console.log('City Availabilities API Response:', data);
+
+                let availabilities = null;
+
+                if (data.data) {
+                    if (Array.isArray(data.data)) {
+                        availabilities = data.data;
+                    } else if (data.data.availabilities) {
+                        availabilities = data.data.availabilities;
+                    } else if (data.data.lenderProductCityAvailabilities) {
+                        availabilities = data.data.lenderProductCityAvailabilities;
+                    }
+                }
+
+                if (availabilities && availabilities.length > 0) {
+                    displayAvailabilitiesTable(availabilities);
+                } else {
+                    document.getElementById('availabilitiesTable').innerHTML =
+                        '<div class="info-box">No city availabilities found. Create your first availability above!</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching availabilities:', error);
+                document.getElementById('availabilitiesTable').innerHTML =
+                    `<div class="error-message">Error fetching availabilities: ${error.message}</div>`;
+            }
+        }
+
+        async function getAvailabilitiesByCity() {
+            const cityId = document.getElementById('filterByCityId').value;
+
+            if (!cityId) {
+                alert('Please enter a City ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-product-city-availability/by-city/${cityId}`);
+                const data = await response.json();
+
+                console.log('City Filter Response:', data);
+
+                let availabilities = null;
+
+                if (data.data) {
+                    if (Array.isArray(data.data)) {
+                        availabilities = data.data;
+                    } else if (data.data.availabilities) {
+                        availabilities = data.data.availabilities;
+                    } else if (data.data.lenderProducts) {
+                        availabilities = data.data.lenderProducts;
+                    }
+                }
+
+                if (availabilities && availabilities.length > 0) {
+                    displayAvailabilitiesTable(availabilities);
+                } else {
+                    document.getElementById('availabilitiesTable').innerHTML =
+                        '<div class="info-box">No lender products found for this city.</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching city availabilities:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function getAvailabilitiesByProduct() {
+            const productId = document.getElementById('filterByProductId').value;
+
+            if (!productId) {
+                alert('Please enter a Lender Product ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-product-city-availability/by-lender-product/${productId}`);
+                const data = await response.json();
+
+                console.log('Product Filter Response:', data);
+
+                let availabilities = null;
+
+                if (data.data) {
+                    if (Array.isArray(data.data)) {
+                        availabilities = data.data;
+                    } else if (data.data.availabilities) {
+                        availabilities = data.data.availabilities;
+                    } else if (data.data.cities) {
+                        availabilities = data.data.cities;
+                    }
+                }
+
+                if (availabilities && availabilities.length > 0) {
+                    displayAvailabilitiesTable(availabilities);
+                } else {
+                    document.getElementById('availabilitiesTable').innerHTML =
+                        '<div class="info-box">No cities found for this lender product.</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching product availabilities:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function displayAvailabilitiesTable(availabilities) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Lender Product ID</th>
+                            <th>City ID</th>
+                            <th>Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            availabilities.forEach(avail => {
+                html += `
+                    <tr>
+                        <td>${avail.id ? avail.id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${avail.lender_product_id ? avail.lender_product_id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${avail.city_id ? avail.city_id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${avail.created_at ? new Date(avail.created_at).toLocaleDateString() : 'N/A'}</td>
+                        <td>
+                            <button class="btn-warning" onclick="viewAvailability('${avail.id}')">View</button>
+                            <button class="btn-danger" onclick="deleteAvailability('${avail.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('availabilitiesTable').innerHTML = html;
+        }
+
+        async function viewAvailability(id) {
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-product-city-availability/${id}`);
+                const data = await response.json();
+                alert(JSON.stringify(data, null, 2));
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteAvailability(id) {
+            if (!confirm('Are you sure you want to delete this city availability?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-lender-product-city-availability/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('City availability deleted successfully!');
+                    getAllAvailabilities();
+                } else {
+                    alert(data.message || 'Error deleting availability');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // ============= DOCUMENT ADMIN =============
+        async function createDocumentType() {
+            const code = document.getElementById('docTypeCode').value;
+            const category = document.getElementById('docTypeCategory').value;
+            const icon = document.getElementById('docTypeIcon').value;
+
+            if (!code || !category) {
+                showMessage('docTypeResponse', 'Code and Category are required', 'error');
+                return;
+            }
+
+            const payload = {
+                code,
+                category,
+                icon: icon || null
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-types`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('docTypeResponse', 'Document type created successfully!', 'success');
+                    showResponse('docTypeResponse', data);
+                    document.getElementById('docTypeCode').value = '';
+                    document.getElementById('docTypeIcon').value = '';
+                } else {
+                    showMessage('docTypeResponse', data.meta?.message || 'Error creating document type', 'error');
+                }
+            } catch (error) {
+                showMessage('docTypeResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        async function getAllDocumentTypes() {
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-types`);
+                const data = await response.json();
+
+                console.log('Document Types API Response:', data);
+
+                let documentTypes = data.data?.documentTypes || data.data || [];
+
+                if (documentTypes && documentTypes.length > 0) {
+                    displayDocumentTypesTable(documentTypes);
+                } else {
+                    document.getElementById('docTypesTable').innerHTML =
+                        '<div class="info-box">No document types found.</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching document types:', error);
+                showMessage('docTypeResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function displayDocumentTypesTable(types) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Code</th>
+                            <th>Category</th>
+                            <th>Icon</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            types.forEach(type => {
+                html += `
+                    <tr>
+                        <td>${type.id ? type.id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td><strong>${type.code}</strong></td>
+                        <td>${type.category}</td>
+                        <td>${type.icon || 'N/A'}</td>
+                        <td>
+                            <button class="btn-warning" onclick="viewDocumentType('${type.id}')">View</button>
+                            <button class="btn-danger" onclick="deleteDocumentType('${type.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('docTypesTable').innerHTML = html;
+        }
+
+        async function viewDocumentType(id) {
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-types/${id}`);
+                const data = await response.json();
+                alert(JSON.stringify(data, null, 2));
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function deleteDocumentType(id) {
+            if (!confirm('Are you sure you want to delete this document type?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-types/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Document type deleted successfully!');
+                    getAllDocumentTypes();
+                } else {
+                    alert(data.meta?.message || 'Error deleting document type');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function createDocumentRequirement() {
+            const financingTypeId = document.getElementById('reqFinancingTypeId').value;
+            const buyerTypeId = document.getElementById('reqBuyerTypeId').value;
+            const documentTypeId = document.getElementById('reqDocumentTypeId').value;
+            const isRequired = document.getElementById('reqIsRequired').value === 'true';
+            const quantity = parseInt(document.getElementById('reqQuantity').value);
+            const displayOrder = parseInt(document.getElementById('reqDisplayOrder').value);
+
+            if (!financingTypeId || !buyerTypeId || !documentTypeId) {
+                showMessage('docReqResponse', 'Financing Type ID, Buyer Type ID, and Document Type ID are required', 'error');
+                return;
+            }
+
+            const payload = {
+                financing_type_id: financingTypeId,
+                buyer_type_id: buyerTypeId,
+                document_type_id: documentTypeId,
+                is_required: isRequired,
+                quantity,
+                display_order: displayOrder
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-requirements`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('docReqResponse', 'Document requirement created successfully!', 'success');
+                    showResponse('docReqResponse', data);
+                    document.getElementById('reqFinancingTypeId').value = '';
+                    document.getElementById('reqBuyerTypeId').value = '';
+                    document.getElementById('reqDocumentTypeId').value = '';
+                } else {
+                    showMessage('docReqResponse', data.meta?.message || 'Error creating requirement', 'error');
+                }
+            } catch (error) {
+                showMessage('docReqResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        async function bulkCreateDocumentRequirements() {
+            const requirementsText = document.getElementById('bulkRequirements').value;
+
+            if (!requirementsText) {
+                showMessage('bulkReqResponse', 'Please provide requirements JSON', 'error');
+                return;
+            }
+
+            let requirements;
+            try {
+                requirements = JSON.parse(requirementsText);
+            } catch (e) {
+                showMessage('bulkReqResponse', 'Invalid JSON format: ' + e.message, 'error');
+                return;
+            }
+
+            const payload = { requirements };
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-requirements/bulk`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('bulkReqResponse', 'Bulk requirements created successfully!', 'success');
+                    showResponse('bulkReqResponse', data);
+                    document.getElementById('bulkRequirements').value = '';
+                } else {
+                    showMessage('bulkReqResponse', data.meta?.message || 'Error creating bulk requirements', 'error');
+                }
+            } catch (error) {
+                showMessage('bulkReqResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        async function getAllDocumentRequirements() {
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-requirements`);
+                const data = await response.json();
+
+                console.log('Document Requirements API Response:', data);
+
+                let requirements = data.data?.requirements || data.data || [];
+
+                if (requirements && requirements.length > 0) {
+                    displayDocumentRequirementsTable(requirements);
+                } else {
+                    document.getElementById('docReqsTable').innerHTML =
+                        '<div class="info-box">No document requirements found.</div>';
+                }
+            } catch (error) {
+                console.error('Error fetching document requirements:', error);
+                showMessage('docReqResponse', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        function displayDocumentRequirementsTable(requirements) {
+            let html = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Financing Type</th>
+                            <th>Buyer Type</th>
+                            <th>Document Type</th>
+                            <th>Required</th>
+                            <th>Quantity</th>
+                            <th>Order</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            requirements.forEach(req => {
+                html += `
+                    <tr>
+                        <td>${req.id ? req.id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${req.financing_type ? req.financing_type.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${req.buyer_type ? req.buyer_type.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${req.document_type_id ? req.document_type_id.substring(0, 8) + '...' : 'N/A'}</td>
+                        <td>${req.is_required ? '✅ Yes' : '❌ Optional'}</td>
+                        <td>${req.quantity || 1}</td>
+                        <td>${req.display_order || 0}</td>
+                        <td>
+                            <button class="btn-danger" onclick="deleteDocumentRequirement('${req.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('docReqsTable').innerHTML = html;
+        }
+
+        async function deleteDocumentRequirement(id) {
+            if (!confirm('Are you sure you want to delete this document requirement?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/admin-financing/document-requirements/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Document requirement deleted successfully!');
+                    getAllDocumentRequirements();
+                } else {
+                    alert(data.meta?.message || 'Error deleting requirement');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

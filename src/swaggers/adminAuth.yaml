@@ -1,0 +1,187 @@
+openapi: 3.0.3
+info:
+  title: Admin Auth API
+  version: 1.0.0
+  description: API endpoints for admin authentication
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+tags:
+  - name: Admin Auth
+    description: Admin Authentication Endpoints
+
+paths:
+  /v1/admin/auth/register:
+    post:
+      tags: [Admin Auth]
+      summary: Register new admin user
+      description: Create a new admin user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+                  example: "password123"
+      responses:
+        "201":
+          description: Admin user registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message: 
+                        type: string
+                        example: User registered successfully.
+                      success: 
+                        type: boolean
+                        example: true
+                      status: 
+                        type: integer
+                        example: 201
+                  data:
+                    type: object
+                    properties:
+                      user_id:
+                        type: string
+                        format: uuid
+                        example: 279e01b8-bf49-42e5-bb3f-a35a3834c38b
+                      email:
+                        type: string
+                        format: email
+                        example: admin@example.com
+        "400":
+          description: Bad request - Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/admin/auth/login:
+    post:
+      tags: [Admin Auth]
+      summary: Admin login
+      description: Login with admin credentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+                  example: "password123"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: Login successful
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                            example: 815c4c45-3756-45bb-ae39-cc0b5158f90b
+                          email:
+                            type: string
+                            format: email
+                            example: admin@example.com
+                      token:
+                        type: string
+                        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        "400":
+          description: Bad request - Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Invalid password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Something went wrong
+            success:
+              type: boolean
+              example: false
+            status:
+              type: integer
+              example: 500

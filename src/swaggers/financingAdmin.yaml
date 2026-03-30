@@ -1,0 +1,1008 @@
+paths:
+  /v1/admin-financing:
+    post:
+      tags:
+        - Admin Financing Categories
+      summary: Create a new financing category
+      description: Create a new financing category with multilingual translations
+      security:
+        - Authorization: []
+      parameters:
+        - in: header
+          name: locale
+          schema:
+            type: string
+            example: en
+            enum: [en, ar, es, ru, zh, hi]
+          description: Language code for response translations (defaults to 'en' if not provided)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - slug
+                - translations
+              properties:
+                slug:
+                  type: string
+                  description: Unique slug identifier for the category
+                  example: "mortgage-financing"
+                  pattern: "^[a-z0-9-]+$"
+                  minLength: 3
+                  maxLength: 50
+                is_active:
+                  type: boolean
+                  description: Whether the category is active
+                  default: true
+                  example: true
+                translations:
+                  type: array
+                  description: List of translations for different languages
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                      - lang_id
+                      - title
+                    properties:
+                      lang_id:
+                        type: string
+                        format: uuid
+                        description: UUID of the target language
+                        example: "663c8113-8548-4b60-b906-8a2e08277441"
+                      title:
+                        type: string
+                        description: Translated title of the category
+                        example: "Mortgage Financing"
+                        minLength: 1
+                        maxLength: 255
+            example:
+              slug: "mortgage-financing"
+              is_active: true
+              translations:
+                - lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                  title: "Mortgage Financing"
+                - lang_id: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                  title: "تمويل الرهن العقاري"
+      responses:
+        '201':
+          description: Financing category created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing category created successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 201
+                    required: [message, success, status]
+                  data:
+                    $ref: '#/components/schemas/FinancingCategory'
+                required: [meta, data]
+              example:
+                meta:
+                  message: "Financing category created successfully"
+                  success: true
+                  status: 201
+                data:
+                  id: "550e8400-e29b-41d4-a716-446655440000"
+                  slug: "mortgage-financing"
+                  is_active: true
+                  translations:
+                    - id: "660e8400-e29b-41d4-a716-446655440001"
+                      financing_category_id: "550e8400-e29b-41d4-a716-446655440000"
+                      lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                      title: "Mortgage Financing"
+                      language:
+                        id: "663c8113-8548-4b60-b906-8a2e08277441"
+                        code: "en"
+                        name: "English"
+                        is_active: true
+                      created_at: "2024-01-15T10:30:00.000Z"
+                      updated_at: null
+                      deleted_at: null
+                  created_at: "2024-01-15T10:30:00.000Z"
+                  updated_at: null
+                  deleted_at: null
+        '400':
+          description: Bad request - validation error or missing required fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing_slug:
+                  summary: Missing slug
+                  value:
+                    meta:
+                      message: "Slug is required"
+                      success: false
+                      status: 400
+                    data: null
+                missing_translations:
+                  summary: Missing translations
+                  value:
+                    meta:
+                      message: "At least one translation is required"
+                      success: false
+                      status: 400
+                    data: null
+                invalid_translation:
+                  summary: Invalid translation
+                  value:
+                    meta:
+                      message: "Each translation must have lang_id and title"
+                      success: false
+                      status: 400
+                    data: null
+        '401':
+          description: Unauthorized - invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - category with this slug already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                meta:
+                  message: "Financing category with this slug already exists"
+                  success: false
+                  status: 409
+                data: null
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+        - Admin Financing Categories
+      summary: Get all financing categories
+      description: Retrieve all active financing categories with optional language filtering, pagination, and features inclusion
+      parameters:
+        - in: header
+          name: locale
+          schema:
+            type: string
+            example: en
+            enum: [en, ar, es, ru, zh, hi]
+          description: Language code for translation filtering (defaults to 'en' if not provided)
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            example: 1
+          description: Page number for pagination (starts from 1)
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            example: 10
+          description: Number of items per page (max 100)
+        - in: query
+          name: include_features
+          schema:
+            type: boolean
+            example: false
+          description: Include financing types and their features in the response
+      responses:
+        '200':
+          description: Financing categories retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing categories retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [message, success, status]
+                  data:
+                    oneOf:
+                      - type: array
+                        items:
+                          $ref: '#/components/schemas/FinancingCategory'
+                        description: List of categories when no pagination is specified
+                      - type: object
+                        properties:
+                          categories:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/FinancingCategory'
+                            description: List of categories for current page
+                          pagination:
+                            $ref: '#/components/schemas/PaginationInfo'
+                        description: Paginated response when page/limit parameters are provided
+                required: [meta, data]
+              examples:
+                without_pagination:
+                  summary: All categories without pagination
+                  value:
+                    meta:
+                      message: "Financing categories retrieved successfully"
+                      success: true
+                      status: 200
+                    data:
+                      - id: "550e8400-e29b-41d4-a716-446655440000"
+                        slug: "mortgage-financing"
+                        is_active: true
+                        translations:
+                          - id: "660e8400-e29b-41d4-a716-446655440001"
+                            financing_category_id: "550e8400-e29b-41d4-a716-446655440000"
+                            lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                            title: "Mortgage Financing"
+                            language:
+                              id: "663c8113-8548-4b60-b906-8a2e08277441"
+                              code: "en"
+                              name: "English"
+                              is_active: true
+                            created_at: "2024-01-15T10:30:00.000Z"
+                            updated_at: null
+                            deleted_at: null
+                        created_at: "2024-01-15T10:30:00.000Z"
+                        updated_at: null
+                        deleted_at: null
+                with_features:
+                  summary: Categories with financing types and features
+                  value:
+                    meta:
+                      message: "Financing categories retrieved successfully"
+                      success: true
+                      status: 200
+                    data:
+                      - id: "550e8400-e29b-41d4-a716-446655440000"
+                        slug: "mortgage-financing"
+                        is_active: true
+                        translations:
+                          - id: "660e8400-e29b-41d4-a716-446655440001"
+                            financing_category_id: "550e8400-e29b-41d4-a716-446655440000"
+                            lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                            title: "Mortgage Financing"
+                            language:
+                              id: "663c8113-8548-4b60-b906-8a2e08277441"
+                              code: "en"
+                              name: "English"
+                              is_active: true
+                            created_at: "2024-01-15T10:30:00.000Z"
+                            updated_at: null
+                            deleted_at: null
+                        financingTypes:
+                          - id: "770e8400-e29b-41d4-a716-446655440000"
+                            financing_category_id: "550e8400-e29b-41d4-a716-446655440000"
+                            slug: "fixed-residential"
+                            is_active: true
+                            financingFeatures:
+                              - id: "880e8400-e29b-41d4-a716-446655440000"
+                                financing_type_id: "770e8400-e29b-41d4-a716-446655440000"
+                                sort_order: 1
+                                translations:
+                                  - id: "990e8400-e29b-41d4-a716-446655440000"
+                                    financing_feature_id: "880e8400-e29b-41d4-a716-446655440000"
+                                    lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                                    feature_text: "Low interest rates"
+                                    language:
+                                      id: "663c8113-8548-4b60-b906-8a2e08277441"
+                                      code: "en"
+                                      name: "English"
+                                      is_active: true
+                                    created_at: "2024-01-15T10:30:00.000Z"
+                                    updated_at: null
+                                    deleted_at: null
+                                created_at: "2024-01-15T10:30:00.000Z"
+                                updated_at: null
+                                deleted_at: null
+                            created_at: "2024-01-15T10:30:00.000Z"
+                            updated_at: null
+                            deleted_at: null
+                        created_at: "2024-01-15T10:30:00.000Z"
+                        updated_at: null
+                        deleted_at: null
+        '400':
+          description: Bad request - invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                meta:
+                  message: "Page and limit must be positive integers"
+                  success: false
+                  status: 400
+                data: null
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-financing/slug/{slug}:
+    get:
+      tags:
+        - Admin Financing Categories
+      summary: Get a financing category by slug
+      description: Retrieve a specific financing category by its slug identifier with optional language filtering and features inclusion
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+          description: The category slug identifier
+          example: "mortgage-financing"
+        - in: header
+          name: locale
+          schema:
+            type: string
+            example: en
+            enum: [en, ar, es, ru, zh, hi]
+          description: Language code for translation filtering (defaults to 'en' if not provided)
+        - in: query
+          name: include_features
+          schema:
+            type: boolean
+            example: true
+          description: Include financing types and their features in the response
+      responses:
+        '200':
+          description: Financing category retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing category retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [message, success, status]
+                  data:
+                    $ref: '#/components/schemas/FinancingCategoryWithFeatures'
+                required: [meta, data]
+        '400':
+          description: Bad request - missing category slug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Financing category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-financing/{id}:
+    get:
+      tags:
+        - Admin Financing Categories
+      summary: Get a financing category by ID
+      description: Retrieve a specific financing category by its unique identifier with optional language filtering and features inclusion
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The unique identifier of the category
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        - in: header
+          name: locale
+          schema:
+            type: string
+            example: en
+            enum: [en, ar, es, ru, zh, hi]
+          description: Language code for translation filtering (defaults to 'en' if not provided)
+        - in: query
+          name: include_features
+          schema:
+            type: boolean
+            example: true
+          description: Include financing types and their features in the response
+      responses:
+        '200':
+          description: Financing category retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing category retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [message, success, status]
+                  data:
+                    $ref: '#/components/schemas/FinancingCategoryWithFeatures'
+                required: [meta, data]
+        '400':
+          description: Bad request - invalid or missing category ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Financing category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Admin Financing Categories
+      summary: Update a financing category
+      description: Update an existing financing category's information and translations
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The unique identifier of the category to update
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        - in: header
+          name: locale
+          schema:
+            type: string
+            example: en
+          description: Language code for response translations (defaults to 'en' if not provided)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slug:
+                  type: string
+                  description: Unique slug identifier for the category
+                  example: "mortgage-financing-updated"
+                  pattern: "^[a-z0-9-]+$"
+                  minLength: 3
+                  maxLength: 50
+                is_active:
+                  type: boolean
+                  description: Whether the category is active
+                  example: true
+                translations:
+                  type: array
+                  description: List of translations for different languages
+                  items:
+                    type: object
+                    required:
+                      - lang_id
+                      - title
+                    properties:
+                      lang_id:
+                        type: string
+                        format: uuid
+                        description: UUID of the target language
+                      title:
+                        type: string
+                        description: Translated title of the category
+                        minLength: 1
+                        maxLength: 255
+            example:
+              slug: "mortgage-financing-updated"
+              is_active: true
+              translations:
+                - lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                  title: "Updated Mortgage Financing"
+                - lang_id: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                  title: "تمويل الرهن العقاري المحدث"
+      responses:
+        '200':
+          description: Financing category updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing category updated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [message, success, status]
+                  data:
+                    $ref: '#/components/schemas/FinancingCategory'
+                required: [meta, data]
+        '400':
+          description: Bad request - invalid or missing category ID or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Financing category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - category with this slug already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Admin Financing Categories
+      summary: Delete a financing category
+      description: Soft delete a financing category (marks as deleted without removing from database). This also soft deletes all associated translations.
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The unique identifier of the category to delete
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Financing category deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing category deleted successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [message, success, status]
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing category deleted successfully"
+                    required: [message]
+                required: [meta, data]
+        '400':
+          description: Bad request - invalid or missing category ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Financing category not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    FinancingCategory:
+      type: object
+      description: Financing category with multilingual translations
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the financing category
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        slug:
+          type: string
+          description: Unique slug identifier for the category
+          example: "mortgage-financing"
+        is_active:
+          type: boolean
+          description: Whether the category is currently active
+          example: true
+        translations:
+          type: array
+          description: List of translations for different languages (filtered by requested locale if specified)
+          items:
+            $ref: '#/components/schemas/FinancingCategoryTranslation'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the category was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the category was last updated
+          example: null
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the category was deleted (soft delete)
+          example: null
+      required:
+        - id
+        - slug
+        - is_active
+        - translations
+        - created_at
+        - updated_at
+        - deleted_at
+
+    FinancingCategoryWithFeatures:
+      allOf:
+        - $ref: '#/components/schemas/FinancingCategory'
+        - type: object
+          properties:
+            financingTypes:
+              type: array
+              description: List of financing types associated with this category (only included when include_features=true)
+              items:
+                $ref: '#/components/schemas/FinancingTypeWithFeatures'
+
+    FinancingCategoryTranslation:
+      type: object
+      description: Translation of financing category information for a specific language
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the translation
+          example: "660e8400-e29b-41d4-a716-446655440001"
+        financing_category_id:
+          type: string
+          format: uuid
+          description: ID of the associated financing category
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        lang_id:
+          type: string
+          format: uuid
+          description: ID of the associated language
+          example: "663c8113-8548-4b60-b906-8a2e08277441"
+        title:
+          type: string
+          description: Translated title of the financing category
+          example: "Mortgage Financing"
+        language:
+          $ref: '#/components/schemas/Language'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the translation was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was last updated
+          example: null
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was deleted
+          example: null
+      required:
+        - id
+        - financing_category_id
+        - lang_id
+        - title
+        - language
+        - created_at
+        - updated_at
+        - deleted_at
+
+    FinancingTypeWithFeatures:
+      type: object
+      description: Financing type with associated features
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the financing type
+          example: "770e8400-e29b-41d4-a716-446655440000"
+        financing_category_id:
+          type: string
+          format: uuid
+          description: ID of the associated financing category
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        slug:
+          type: string
+          description: Unique slug identifier for the financing type
+          example: "fixed-residential"
+        is_active:
+          type: boolean
+          description: Whether the financing type is active
+          example: true
+        financingFeatures:
+          type: array
+          description: List of features associated with this financing type
+          items:
+            $ref: '#/components/schemas/FinancingFeature'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the financing type was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the financing type was last updated
+          example: null
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the financing type was deleted
+          example: null
+      required:
+        - id
+        - financing_category_id
+        - slug
+        - is_active
+        - financingFeatures
+        - created_at
+        - updated_at
+        - deleted_at
+
+    FinancingFeature:
+      type: object
+      description: Financing feature with multilingual translations
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the financing feature
+          example: "880e8400-e29b-41d4-a716-446655440000"
+        financing_type_id:
+          type: string
+          format: uuid
+          description: ID of the associated financing type
+          example: "770e8400-e29b-41d4-a716-446655440000"
+        sort_order:
+          type: integer
+          description: Sort order for displaying features
+          example: 1
+        translations:
+          type: array
+          description: List of feature text translations for different languages
+          items:
+            $ref: '#/components/schemas/FinancingFeatureTranslation'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the feature was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the feature was last updated
+          example: null
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the feature was deleted
+          example: null
+      required:
+        - id
+        - financing_type_id
+        - sort_order
+        - translations
+        - created_at
+        - updated_at
+        - deleted_at
+
+    FinancingFeatureTranslation:
+      type: object
+      description: Translation of financing feature text for a specific language
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the translation
+          example: "990e8400-e29b-41d4-a716-446655440000"
+        financing_feature_id:
+          type: string
+          format: uuid
+          description: ID of the associated financing feature
+          example: "880e8400-e29b-41d4-a716-446655440000"
+        lang_id:
+          type: string
+          format: uuid
+          description: ID of the associated language
+          example: "663c8113-8548-4b60-b906-8a2e08277441"
+        feature_text:
+          type: string
+          description: Translated feature text
+          example: "Low interest rates starting from 2.5%"
+        language:
+          $ref: '#/components/schemas/Language'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the translation was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was last updated
+          example: null
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was deleted
+          example: null
+      required:
+        - id
+        - financing_feature_id
+        - lang_id
+        - feature_text
+        - language
+        - created_at
+        - updated_at
+        - deleted_at
+
+    Language:
+      type: object
+      description: Language information for translations
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the language
+          example: "663c8113-8548-4b60-b906-8a2e08277441"
+        name:
+          type: string
+          description: Full name of the language
+          example: "English"
+        code:
+          type: string
+          description: ISO language code
+          example: "en"
+        is_active:
+          type: boolean
+          description: Whether the language is currently active
+          example: true
+      required:
+        - id
+        - name
+        - code
+        - is_active
+
+    PaginationInfo:
+      type: object
+      description: Pagination metadata for paginated responses
+      properties:
+        total:
+          type: integer
+          format: int32
+          description: Total number of records
+          example: 25
+          minimum: 0
+        page:
+          type: integer
+          format: int32
+          description: Current page number
+          example: 1
+          minimum: 1
+        limit:
+          type: integer
+          format: int32
+          description: Number of items per page
+          example: 10
+          minimum: 1
+          maximum: 100
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages
+          example: 3
+          minimum: 0
+      required:
+        - total
+        - page
+        - limit
+        - totalPages

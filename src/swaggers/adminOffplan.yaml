@@ -1,0 +1,274 @@
+openapi: 3.0.0
+info:
+  title: Admin OffPlan Listing API
+  version: 1.0.0
+  description: Endpoints for managing OffPlan listings via admin panel
+
+tags:
+  - name: OffPlanAdmin
+    description: Admin operations for OffPlan listings
+
+paths:
+  /v1/admin/offplan/{id}/timeline:
+    put:
+      tags: [OffPlanAdmin]
+      summary: Update timeline dates for an OffPlan listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimelineInput"
+      responses:
+        "200":
+          description: Timeline updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/offplan/{id}/project:
+    put:
+      tags: [OffPlanAdmin]
+      summary: Update project details for an OffPlan listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectDetailsInput"
+      responses:
+        "200":
+          description: Project details updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/offplan/{id}/payment-plan:
+    put:
+      tags: [OffPlanAdmin]
+      summary: Update payment plan for an OffPlan listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentPlanInput"
+      responses:
+        "200":
+          description: Payment plan updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/offplan/{id}/seo:
+    put:
+      tags: [OffPlanAdmin]
+      summary: Update SEO metadata for an OffPlan listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeoInput"
+      responses:
+        "200":
+          description: SEO updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/offplan/{id}/media:
+    put:
+      tags: [OffPlanAdmin]
+      summary: Update media assets for an OffPlan listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaInput"
+      responses:
+        "200":
+          description: Media updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/offplan/{id}/labels:
+    put:
+      tags: [OffPlanAdmin]
+      summary: Override labels for an OffPlan listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabelInput"
+      responses:
+        "200":
+          description: Labels overridden successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+components:
+  schemas:
+    TimelineInput:
+      type: object
+      properties:
+        announce_date:
+          type: string
+          format: date-time
+        sales_date:
+          type: string
+          format: date-time
+        delivery_date:
+          type: string
+          format: date-time
+
+    ProjectDetailsInput:
+      type: object
+      properties:
+        developer_name:
+          type: string
+        developer_logo:
+          type: string
+          format: uri
+        project_name:
+          type: string
+        description:
+          type: string
+        value_proposition:
+          type: array
+          items:
+            type: string
+        geo_point:
+          type: object
+          properties:
+            lat:
+              type: number
+            lng:
+              type: number
+
+    PaymentPlanInput:
+      type: object
+      required: [plans]
+      properties:
+        plans:
+          type: array
+          items:
+            type: object
+            properties:
+              plan_option:
+                type: string
+              milestones:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+              percentages:
+                type: array
+                items:
+                  type: number
+              dates:
+                type: array
+                items:
+                  type: string
+                  format: date-time
+
+    SeoInput:
+      type: object
+      required: [slug, meta_title, meta_description, canonical_url]
+      properties:
+        slug:
+          type: string
+        meta_title:
+          type: string
+        meta_description:
+          type: string
+        canonical_url:
+          type: string
+          format: uri
+        schema_json_ld:
+          type: object
+
+    MediaInput:
+      type: object
+      properties:
+        photos:
+          type: array
+          items:
+            type: string
+            format: uri
+        video_links:
+          type: array
+          items:
+            type: string
+            format: uri
+        floorplans:
+          type: array
+          items:
+            type: string
+            format: uri
+        investment_memo:
+          type: string
+          format: uri
+
+    LabelInput:
+      type: object
+      required: [labels]
+      properties:
+        labels:
+          type: array
+          items:
+            type: string

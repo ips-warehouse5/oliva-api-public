@@ -1,0 +1,3765 @@
+paths:
+  /v1/financing/recommend:
+    post:
+      tags:
+      - Financing
+      summary: Get mortgage estimates with recommendations
+      description: |
+        Main calculation endpoint that returns comprehensive mortgage analysis including:
+        - Multiple lender recommendations
+        - Cash-at-close breakdown
+        - Debt snapshot
+        - Lifetime cost analysis
+
+        **Authentication:** Optional (uses optionalAuthMiddleware)
+        - If user is authenticated, user_id will be automatically extracted from token
+        - Language is automatically extracted from Accept-Language header or default to 'en'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - purchase_price
+              - down_payment
+              - country_id
+              - city_id
+              - employment_status_id
+              properties:
+                purchase_price:
+                  type: number
+                  description: Property purchase price
+                  example: 1200000
+                down_payment:
+                  type: number
+                  description: Down payment amount
+                  example: 400000
+                country_id:
+                  type: string
+                  format: uuid
+                  description: Country UUID (required)
+                  example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                city_id:
+                  type: string
+                  format: uuid
+                  description: City UUID (required)
+                  example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                employment_status_id:
+                  type: string
+                  format: uuid
+                  description: Employment Status UUID (required)
+                  example: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+                monthly_income:
+                  type: number
+                  description: Monthly income (optional)
+                  example: 50000
+                financing_required:
+                  type: number
+                  description: Total financing amount needed (optional)
+                  example: 800000
+                investment_available:
+                  type: number
+                  description: Available investment amount (optional)
+                  example: 400000
+                repayment_period:
+                  type: integer
+                  description: Desired repayment period in years (optional, default 20)
+                  default: 20
+                  example: 20
+                financing_type_id:
+                  type: string
+                  format: uuid
+                  description: Specific financing type UUID (optional)
+                  example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+      responses:
+        "200":
+          description: Calculation completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Financing recommendations calculated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      session_id:
+                        type: string
+                        format: uuid
+                        example: 663c8113-8548-4b60-b906-8a2e08277441
+                      input_params:
+                        $ref: "#/components/schemas/CalculationInput"
+                      summary:
+                        $ref: "#/components/schemas/CalculationSummary"
+                      recommendations:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ProductRecommendation"
+        "400":
+          description: Bad Request - Missing required fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "country_id is required"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to calculate mortgage estimates"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+
+  /v1/financing/calculate-product:
+    post:
+      tags:
+        - Financing
+      summary: Calculate single product details with fees
+      description: |
+        Calculate comprehensive details for a specific lender product including:
+        - Cash-at-close breakdown with localized fees
+        - Debt snapshot analysis
+        - Lifetime cost projection
+
+        **Authentication:** Optional (uses optionalAuthMiddleware)
+        - If user is authenticated, user_id will be automatically extracted from token
+        - Language is automatically extracted from Accept-Language header or defaults to 'en'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - lender_product_id
+                - purchase_price
+                - down_payment
+                - country_id
+                - city_id
+                - employment_status_id
+              properties:
+                lender_product_id:
+                  type: string
+                  format: uuid
+                  description: UUID of the lender product
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                purchase_price:
+                  type: number
+                  description: Property purchase price
+                  example: 1200000
+                down_payment:
+                  type: number
+                  description: Down payment amount
+                  example: 400000
+                country_id:
+                  type: string
+                  format: uuid
+                  description: Country UUID (required)
+                  example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                city_id:
+                  type: string
+                  format: uuid
+                  description: City UUID (required)
+                  example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                employment_status_id:
+                  type: string
+                  format: uuid
+                  description: Employment Status UUID (required)
+                  example: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+                repayment_period:
+                  type: integer
+                  description: Desired repayment period in years (optional, default 20)
+                  default: 20
+                  example: 25
+                long_url:
+                  type: string
+                  format: uri
+                  description: |
+                    Optional long URL to be shortened and returned as `product.short_url`.
+                    If provided, the API attempts to generate a short link.
+                  example: "https://app.example.com/product?pid=550e8400-e29b-41d4-a716-446655440000&ref=campaign-xyz"
+      responses:
+        "200":
+          description: Product calculation completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Product calculation completed successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      language:
+                        type: string
+                        example: "en"
+                      product:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          lender_id:
+                            type: string
+                            format: uuid
+                          lender_name:
+                            type: string
+                            example: "Emirates NBD Bank"
+                          lender_logo:
+                            type: string
+                            nullable: true
+                            example: "https://cdn.brandfetch.io/logo.png"
+                          product_title:
+                            type: string
+                            example: "Mortgage Product"
+                          product_description:
+                            type: string
+                            nullable: true
+                          interest_rate:
+                            type: string
+                            example: "3.95"
+                          monthly_payment:
+                            type: number
+                            example: 4780
+                          loan_amount:
+                            type: number
+                            example: 800000
+                          cash_at_close:
+                            type: object
+                            properties:
+                              down_payment:
+                                type: number
+                                example: 400000
+                              purchase_cost:
+                                type: number
+                                example: 87000
+                              total_cash_required_day_one:
+                                type: number
+                                example: 487000
+                              breakdown:
+                                type: object
+                                additionalProperties:
+                                  type: object
+                                  properties:
+                                    local:
+                                      type: string
+                                    value:
+                                      type: string
+                                    amount:
+                                      type: number
+                          fees:
+                            type: object
+                            additionalProperties:
+                              type: object
+                              properties:
+                                local:
+                                  type: string
+                                  description: Localized fee name
+                                value:
+                                  type: string
+                                  description: Fee value representation
+                                amount:
+                                  type: number
+                                  description: Fee amount in currency
+                          debt_snapshot:
+                            type: object
+                            properties:
+                              loan_amount:
+                                type: number
+                                example: 800000
+                              nominal_rate:
+                                type: string
+                                example: "3.95"
+                              amortisation_profile:
+                                type: integer
+                                example: 20
+                              monthly_payment:
+                                type: number
+                                example: 4780
+                              total_interest_over_term:
+                                type: number
+                                example: 347200
+                          lifetime_cost:
+                            type: object
+                            properties:
+                              purchase_price:
+                                type: number
+                                example: 1200000
+                              total_purchase_cost:
+                                type: number
+                                example: 1287000
+                              total_interest:
+                                type: number
+                                example: 347200
+                              grand_total_paid:
+                                type: number
+                                example: 1634200
+                              interest_percentage:
+                                type: number
+                                example: 21.2
+                          short_url:
+                            type: string
+                            nullable: true
+                            description: Shortened URL generated from the provided `long_url` (if any)
+                            example: "https://short.ly/aB3xZQ7"
+        "400":
+          description: Bad Request - Missing or invalid required fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "lender_product_id is required"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        "404":
+          description: Product not found or calculation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Product not found or calculation failed"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 404
+                  data:
+                    type: null
+                    example: null
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to calculate product details"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+    
+  /v1/financing/compare:
+      post:
+        tags:
+          - Financing
+        summary: Compare up to 5 mortgage products
+        description: |
+          Compare multiple products side-by-side. Returns complete details for each product.
+          Maximum 5 products, minimum 2 products.
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - product_ids
+                  - calculation_params
+                properties:
+                  product_ids:
+                    type: array
+                    minItems: 2
+                    maxItems: 5
+                    items:
+                      type: string
+                      format: uuid
+                    example:
+                      - "663c8113-8548-4b60-b906-8a2e08277441"
+                      - "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                      - "b4cf15b8-e5g0-57dg-b143-9a67gg0520b9"
+                  calculation_params:
+                    type: object
+                    required:
+                      - purchase_price
+                      - down_payment
+                      - financing_type_id
+                    properties:
+                      purchase_price:
+                        type: number
+                        example: 1200000
+                      down_payment:
+                        type: number
+                        example: 400000
+                      location_code:
+                        type: string
+                        default: dubai
+                        example: dubai
+                      financing_type_id:
+                        type: string
+                        format: uuid
+                        example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                      tenor_years:
+                        type: integer
+                        description: Desired loan term in years
+                        example: 20
+        responses:
+          "200":
+            description: Comparison completed successfully
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    success:
+                      type: boolean
+                      example: true
+                    data:
+                      type: object
+                      properties:
+                        session_id:
+                          type: string
+                          format: uuid
+                        products_compared:
+                          type: integer
+                          example: 3
+                        input_params:
+                          $ref: "#/components/schemas/CalculationInput"
+                        products:
+                          type: array
+                          description: Array of complete product calculation objects
+                          items:
+                            $ref: "#/components/schemas/ProductRecommendation"
+                example:
+                  success: true
+                  data:
+                    session_id: "uuid-here"
+                    products_compared: 3
+                    input_params:
+                      purchase_price: 1200000
+                      down_payment: 400000
+                      location_code: "dubai"
+                      financing_type_id: "uuid-here"
+                      tenor_years: 20
+                    products:
+                      - id: "product-1-uuid"
+                        lender_name: "HSBC"
+                        product_title: "Fixed Residential Mortgage"
+                        interest_rate: 3.95
+                        monthly_payment: 4780
+                        required_day_one: 480000
+                        loan_amount: 800000
+                        tenor_months: 240
+                        fee_breakdown:
+                          "Transfer / Stamp duty": 2500
+                          "Registry / Recording": 10000
+                        total_fees: 87000
+                        cash_at_close:
+                          down_payment: 400000
+                          purchase_cost: 87000
+                          total_cash_required_day_one: 487000
+                          breakdown_details: {}
+                        debt_snapshot:
+                          loan_amount: 800000
+                          nominal_rate: 3.95
+                          amortisation_profile: 20
+                          monthly_payment: 4780
+                          total_interest_over_term: 347200
+                        lifetime_cost:
+                          purchase_price: 1200000
+                          total_purchase_cost: 1287000
+                          amortisation_profile: 20
+                          total_interest: 347200
+                          grand_total_paid: 1634200
+                          interest_percentage_of_total: 21.2
+                      - id: "product-2-uuid"
+                        lender_name: "Emirates NBD"
+                        product_title: "Fixed Residential Mortgage"
+                        interest_rate: 4.10
+                        monthly_payment: 4920
+                        required_day_one: 490000
+                        loan_amount: 800000
+                        tenor_months: 240
+                        fee_breakdown: {}
+                        total_fees: 90000
+                        cash_at_close: {}
+                        debt_snapshot: {}
+                        lifetime_cost: {}
+          "400":
+            description: Bad request - validation errors
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/ErrorResponse"
+                examples:
+                  too_few_products:
+                    value:
+                      success: false
+                      error: "At least 2 product_ids are required for comparison"
+                  too_many_products:
+                    value:
+                      success: false
+                      error: "Maximum 5 products allowed for comparison"
+                  missing_params:
+                    value:
+                      success: false
+                      error: "calculation_params with financing_type_id is required"
+          "500":
+            $ref: "#/components/responses/InternalError"
+  /v1/financing/categories:
+      get:
+        tags:
+        - Financing
+        summary: Get all financing options
+        description: Retrieve all financing categories with their types and features
+        parameters:
+        - in: query
+          name: language_id
+          schema:
+            type: string
+            format: uuid
+          required: false
+          description: Language UUID for translations. If not provided or invalid, falls back to default language
+        responses:
+          '200':
+            description: Financing options retrieved successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FinancingOptionsResponse'
+                example:
+                  meta:
+                    message: "Financing options retrieved successfully"
+                    success: true
+                    status: 200
+                  data:
+                    categories:
+                    - id: "550e8400-e29b-41d4-a716-446655440000"
+                      title: "Personal homes & small investments"
+                      is_active: true
+                      types:
+                      - id: "660e8400-e29b-41d4-a716-446655440000"
+                        title: "Fixed Residential mortgage"
+                        description: "Personal homes & small investments"
+                        interest_rate_range: "2% - 5%"
+                        interest_rate_min: 2.0
+                        interest_rate_max: 5.0
+                        is_active: true
+                        features:
+                        - id: "770e8400-e29b-41d4-a716-446655440000"
+                          text: "Are a first-time home buyer"
+                          sort_order: 0
+                    total_categories: 2
+                    language: "en"
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/employment-status/{employmentStatusId}/financing-type/{financingTypeId}:
+    get:
+      tags:
+        - Financing
+      summary: Get document requirements by employment status and financing type
+      description: Returns a list of document requirements for a specific employment status and financing type with translations.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: employmentStatusId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The UUID of the employment status
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        - in: path
+          name: financingTypeId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: The UUID of the financing type
+          example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+        - in: query
+          name: language
+          required: false
+          schema:
+            type: string
+            default: "en"
+          description: Language code for translations
+          example: "en"
+      responses:
+        "200":
+          description: Document requirements with translations retrieved successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DocumentRequirementsWithTranslationsData'
+              example:
+                meta:
+                  message: "Document requirements retrieved successfully"
+                  success: true
+                  status: 200
+                data:
+                  documents:
+                    - id: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+                      document_type_id: "d4e5f6a7-b8c9-0123-def1-234567890123"
+                      document_code: "ID_VISA"
+                      document_category: "identity"
+                      document_icon: "id-card-icon"
+                      document_name: "ID/Visa"
+                      document_description: "Emirates ID or valid visa document"
+                      is_required: true
+                      quantity: 1
+                      display_order: 1
+                      help_text: "Please upload a clear copy of your Emirates ID or Visa"
+                      financing_type: "e5f6a7b8-c9d0-1234-ef12-345678901234"
+                  employment_status:
+                    id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                    code: "EMPLOYED"
+                    label: "Employee"
+                  language: "en"
+                  message: "Document requirements retrieved successfully"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Employment status not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/financing/categories/{categorySlug}/types:
+      get:
+        tags:
+        - Financing
+        summary: Get financing types by category
+        description: Retrieve all financing types for a specific category using category slug
+        parameters:
+        - in: path
+          name: categorySlug
+          required: true
+          schema:
+            type: string
+          description: Category slug identifier
+        - in: query
+          name: language_id
+          schema:
+            type: string
+            format: uuid
+          required: false
+          description: Language UUID for translations. If not provided or invalid, falls back to default language
+        responses:
+          '200':
+            description: Financing types retrieved successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FinancingTypesResponse'
+                example:
+                  meta:
+                    message: "Financing types retrieved successfully"
+                    success: true
+                    status: 200
+                  data:
+                    types:
+                    - id: "660e8400-e29b-41d4-a716-446655440000"
+                      title: "Fixed Residential mortgage"
+                      description: "Personal homes & small investments"
+                      interest_rate_range: "2% - 5%"
+                      interest_rate_min: 2.0
+                      interest_rate_max: 5.0
+                      is_active: true
+                      features:
+                      - id: "770e8400-e29b-41d4-a716-446655440000"
+                        text: "Are a first-time home buyer"
+                        sort_order: 0
+                      - id: "770e8400-e29b-41d4-a716-446655440001"
+                        text: "Want a long-term property investment"
+                        sort_order: 1
+                    total: 4
+                    category_id: "550e8400-e29b-41d4-a716-446655440000"
+                    language: "en"
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/products:
+      get:
+        tags:
+        - Financing
+        summary: Get financing products with advanced filtering
+        description: Retrieve financing products filtered by market, residency, employment, type, amount, and tenor with product cards containing numeric bands and copy keys
+        parameters:
+        - $ref: '#/components/parameters/LocaleHeader'
+        - in: query
+          name: market
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z]{2}$'
+            example: ae
+          description: Market identifier using ISO 3166-1 alpha-2 country code
+        - in: query
+          name: residency
+          required: false
+          schema:
+            type: string
+            enum: [ res, nonres ]
+            example: res
+          description: Residency status - 'res' for resident, 'nonres' for non-resident
+        - in: query
+          name: employment
+          required: false
+          schema:
+            type: string
+            enum: [ employed, self, company ]
+            example: employed
+          description: Employment type - 'employed' for salaried, 'self' for self-employed, 'company' for company owner
+        - in: query
+          name: type
+          required: false
+          schema:
+            type: string
+            enum: [ fixed, variable, commercial, lease_rental, off_plan, seller, lombard, bridge, islamic ]
+            example: fixed
+          description: Product type filter
+        - in: query
+          name: amount
+          required: false
+          schema:
+            type: number
+            minimum: 0
+            example: 500000
+          description: Loan amount in currency units
+        - in: query
+          name: tenor_years
+          required: false
+          schema:
+            type: number
+            minimum: 1
+            maximum: 50
+            example: 25
+          description: Desired loan tenure in years
+        responses:
+          '200':
+            description: Financing products retrieved successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProductsResponse'
+                example:
+                  meta:
+                    message: "Financing products retrieved successfully"
+                    success: true
+                    status: 200
+                  data:
+                    products:
+                    - id: "550e8400-e29b-41d4-a716-446655440000"
+                      bank_id: "660e8400-e29b-41d4-a716-446655440000"
+                      type: "fixed"
+                      apr_min: 2.99
+                      apr_max: 4.25
+                      ltv_max: 80
+                      tenor_min: 12
+                      tenor_max: 25
+                      fees:
+                        origination: 0.5
+                        valuation: 2500
+                        registration: 1500
+                        legal: 3000
+                      label_key: "product.emirates_nbd_bank.enbd_fixed_res_01.label"
+                      notes_key: "product.emirates_nbd_bank.enbd_fixed_res_01.notes"
+                      availability_state: "available"
+                    total: 8
+                    filters:
+                      market: "ae"
+                      residency: "res"
+                      type: "fixed"
+                    language: "en"
+          '400':
+            description: Bad request - Invalid parameters
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ValidationErrorResponse'
+                example:
+                  meta:
+                    message: "Market parameter is required"
+                    success: false
+                    status: 400
+                  data: null
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/meta:
+      get:
+        tags:
+        - Financing
+        summary: Get financing metadata and configuration
+        description: Retrieve enums for filters (types, markets, residency, employment), default assumptions (APR/LTV/tenor ranges), and fee localization keys
+        parameters:
+        - $ref: '#/components/parameters/LocaleHeader'
+        responses:
+          '200':
+            description: Financing metadata retrieved successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MetaResponse'
+                example:
+                  meta:
+                    message: "Financing metadata retrieved successfully"
+                    success: true
+                    status: 200
+                  data:
+                    meta:
+                      enums:
+                        product_types:
+                        - key: "fixed"
+                          label_key: "product_type.fixed"
+                        - key: "variable"
+                          label_key: "product_type.variable"
+                        - key: "commercial"
+                          label_key: "product_type.commercial"
+                        markets:
+                        - key: "ae"
+                          label_key: "market.ae"
+                          flag_url: "https://example.com/flags/ae.png"
+                        - key: "us"
+                          label_key: "market.us"
+                          flag_url: "https://example.com/flags/us.png"
+                        residency_types:
+                        - key: "res"
+                          label_key: "residency.resident"
+                        - key: "nonres"
+                          label_key: "residency.non_resident"
+                        employment_types:
+                        - key: "employed"
+                          label_key: "employment.salaried"
+                        - key: "self"
+                          label_key: "employment.self_employed"
+                        - key: "company"
+                          label_key: "employment.company_owner"
+                      defaults:
+                        apr_range:
+                          min: 2.75
+                          max: 15.0
+                        ltv_range:
+                          min: 50.0
+                          max: 95.0
+                        tenor_range:
+                          min: 5
+                          max: 30
+                      fee_keys:
+                        origination: "fees.origination"
+                        valuation: "fees.valuation"
+                        registration: "fees.registration"
+                        legal: "fees.legal"
+                    language: "en"
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+    # /v1/financing/recommend:
+    #   post:
+    #     tags:
+    #       - Financing
+    #     summary: Get personalized financing product recommendations
+    #     description: Get ranked financing product recommendations based on user criteria, purchase details, and financial profile
+    #     parameters:
+    #       - $ref: '#/components/parameters/LocaleHeader'
+    #       - $ref: '#/components/parameters/OptionalAuthHeader'
+    #     requestBody:
+    #       required: true
+    #       content:
+    #         application/json:
+    #           schema:
+    #             $ref: '#/components/schemas/RecommendationRequest'
+    #           example:
+    #             market: "ae"
+    #             residency: "res"
+    #             employment: "employed"
+    #             purchase_price: 1000000
+    #             down_payment: 200000
+    #             tenor_years: 25
+    #             monthly_limit: 4500
+    #             ltv_cap: 85
+    #             listing_id: "550e8400-e29b-41d4-a716-446655440000"
+    #     responses:
+    #       '200':
+    #         description: Financing recommendations retrieved successfully
+    #         content:
+    #           application/json:
+    #             schema:
+    #               allOf:
+    #                 - $ref: '#/components/schemas/SuccessResponse'
+    #                 - type: object
+    #                   properties:
+    #                     data:
+    #                       $ref: '#/components/schemas/RecommendationResponse'
+    #             example:
+    #               meta:
+    #                 message: "Financing recommendations retrieved successfully"
+    #                 success: true
+    #                 status: 200
+    #               data:
+    #                 recommendations:
+    #                   - product:
+    #                       id: "550e8400-e29b-41d4-a716-446655440000"
+    #                       lender:
+    #                         id: "660e8400-e29b-41d4-a716-446655440000"
+    #                         name: "Emirates NBD Bank"
+    #                         logo_asset_url: "https://cdn.brandfetch.io/idHL5VpF2b/w/570/h/160/theme/light/logo.png"
+    #                       rate_type: "fixed"
+    #                       headline_range_min_pct: 2.99
+    #                       headline_range_max_pct: 4.25
+    #                       max_ltv_pct: 80
+    #                       term_months: 300
+    #                       min_downpayment_pct: 20
+    #                       early_settlement_rules:
+    #                         penalty_percentage: 1.5
+    #                         waiver_period_months: 12
+    #                       translations:
+    #                         - marketing_title: "Fixed Rate Home Loan"
+    #                           marketing_bullets: ["Low fixed rates", "Fast approval", "No hidden fees"]
+    #                     score: 92.5
+    #                     rank: 1
+    #                     reasons:
+    #                       affordability: 95
+    #                       suitability: 90
+    #                       fees: 88
+    #                       popularity: 85
+    #                     estimated_monthly_payment: 4247.50
+    #                     loan_amount: 800000
+    #                     ltv_ratio: 80
+    #                     total_interest: 474250
+    #                     processing_fee_amount: 4000
+    #                   - product:
+    #                       id: "550e8400-e29b-41d4-a716-446655440001"
+    #                       lender:
+    #                         name: "ADCB Bank"
+    #                       rate_type: "variable"
+    #                       headline_range_min_pct: 2.75
+    #                       headline_range_max_pct: 5.50
+    #                     score: 87.2
+    #                     rank: 2
+    #                     reasons:
+    #                       affordability: 90
+    #                       suitability: 85
+    #                       fees: 92
+    #                       popularity: 80
+    #                     estimated_monthly_payment: 4156.80
+    #                     loan_amount: 800000
+    #                     ltv_ratio: 80
+    #                     total_interest: 447040
+    #                     processing_fee_amount: 3500
+    #                 request_summary:
+    #                   loan_amount: 800000
+    #                   ltv_ratio: 80
+    #                   estimated_monthly_range:
+    #                     min: 4156.80
+    #                     max: 4247.50
+    #                 filters_applied:
+    #                   market: "ae"
+    #                   residency: "res"
+    #                   employment: "employed"
+    #                   tenor_years: 25
+    #                   monthly_limit: 4500
+    #                   ltv_cap: 85
+    #                 user_profile_used: true
+    #       '400':
+    #         description: Bad request - Invalid or missing required parameters
+    #         content:
+    #           application/json:
+    #             schema:
+    #               $ref: '#/components/schemas/ValidationErrorResponse'
+    #             example:
+    #               meta:
+    #                 message: "Missing required fields: market, residency, employment, purchase_price, down_payment, tenor_years"
+    #                 success: false
+    #                 status: 400
+    #               data: null
+    #       '500':
+    #         description: Internal server error
+    #         content:
+    #           application/json:
+    #             schema:
+    #               $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/documents/upload:
+    post:
+      tags:
+      - Financing Requests
+      summary: Upload a document without an application (standalone)
+      description: |
+        Upload a document without requiring an existing application ID.
+        This creates or uses a generic draft application automatically.
+        Use this when users want to upload documents before selecting a lender/product.
+        Maximum file size: 10MB.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - document
+              - document_type_id
+              properties:
+                document:
+                  type: string
+                  format: binary
+                  description: The document file to upload (PDF, DOC, DOCX, JPG, PNG)
+                document_type_id:
+                  type: string
+                  format: uuid
+                  description: ID of the document type (e.g., passport, salary slip, bank statement)
+                  example: "880e8400-e29b-41d4-a716-446655440000"
+                document_requirement_id:
+                  type: string
+                  format: uuid
+                  description: Optional ID of the specific document requirement this fulfills
+                  example: "990e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '201':
+          description: Document uploaded successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/SuccessResponse'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          description: Document record ID
+                        application_id:
+                          type: string
+                          format: uuid
+                          description: Auto-created application ID (generic draft)
+                        document_type_id:
+                          type: string
+                          format: uuid
+                        file:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            original_filename:
+                              type: string
+                            mime_type:
+                              type: string
+                            size_bytes:
+                              type: integer
+                            uploaded_at:
+                              type: string
+                              format: date-time
+                        status:
+                          type: string
+                          enum: [ uploaded, verified, rejected ]
+                        uploaded_at:
+                          type: string
+                          format: date-time
+              example:
+                meta:
+                  message: "Document uploaded successfully"
+                  success: true
+                  status: 201
+                data:
+                  id: "aa0e8400-e29b-41d4-a716-446655440000"
+                  application_id: "770e8400-e29b-41d4-a716-446655440000"
+                  document_type_id: "880e8400-e29b-41d4-a716-446655440000"
+                  file:
+                    id: "bb0e8400-e29b-41d4-a716-446655440000"
+                    original_filename: "passport.pdf"
+                    mime_type: "application/pdf"
+                    size_bytes: 2048576
+                    uploaded_at: "2025-10-10T10:00:00Z"
+                  status: "uploaded"
+                  uploaded_at: "2025-10-10T10:00:00Z"
+        '400':
+          description: Bad request - invalid file type, file too large, or missing required fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/documents/requirements:
+      get:
+        tags:
+        - Financing Requests
+        summary: Get required documents for financing type
+        description: |
+          Retrieve the list of required and optional documents that users need to upload
+          for a specific financing type and employment status combination.
+
+          **Authentication:** Optional (commented out in code)
+          **Language:** Automatically extracted from Accept-Language header (default: 'en')
+        parameters:
+        - name: financing_type_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the financing type
+          example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+        - name: employment_status_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the employment status
+          example: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+        - name: lender_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Optional UUID of specific lender to filter documents
+          example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+        responses:
+          "200":
+            description: Document requirements retrieved successfully
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    meta:
+                      type: object
+                      properties:
+                        message:
+                          type: string
+                          example: "Document requirements retrieved successfully"
+                        success:
+                          type: boolean
+                          example: true
+                        status:
+                          type: integer
+                          example: 200
+                    data:
+                      type: object
+                      properties:
+                        financing_type_id:
+                          type: string
+                          format: uuid
+                          example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                        employment_status_id:
+                          type: string
+                          format: uuid
+                          example: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+                        lender_id:
+                          type: string
+                          format: uuid
+                          nullable: true
+                          example: null
+                        required_documents:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                                example: "770e8400-e29b-41d4-a716-446655440000"
+                              document_type_id:
+                                type: string
+                                format: uuid
+                                example: "880e8400-e29b-41d4-a716-446655440000"
+                              document_code:
+                                type: string
+                                example: "PASSPORT"
+                              category:
+                                type: string
+                                example: "IDENTITY"
+                              icon:
+                                type: string
+                                nullable: true
+                                example: "passport"
+                              name:
+                                type: string
+                                description: Localized document name
+                                example: "Passport"
+                              description:
+                                type: string
+                                nullable: true
+                                description: Localized document description
+                                example: "Valid passport"
+                              help_text:
+                                type: string
+                                nullable: true
+                                description: Localized help text for the user
+                                example: "Copy of valid passport"
+                              quantity:
+                                type: integer
+                                example: 1
+                                description: Number of documents required
+                              is_required:
+                                type: boolean
+                                example: true
+                              display_order:
+                                type: integer
+                                example: 1
+                        optional_documents:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                              document_type_id:
+                                type: string
+                                format: uuid
+                              document_code:
+                                type: string
+                              category:
+                                type: string
+                              icon:
+                                type: string
+                                nullable: true
+                              name:
+                                type: string
+                              description:
+                                type: string
+                                nullable: true
+                              help_text:
+                                type: string
+                                nullable: true
+                              quantity:
+                                type: integer
+                              is_required:
+                                type: boolean
+                                example: false
+                              display_order:
+                                type: integer
+                        total_required:
+                          type: integer
+                          example: 5
+                          description: Total number of required documents
+                        total_optional:
+                          type: integer
+                          example: 2
+                          description: Total number of optional documents
+          "400":
+            description: Bad request - Missing required parameters
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    meta:
+                      type: object
+                      properties:
+                        message:
+                          type: string
+                          example: "financing_type_id and employment_status_id are required query parameters"
+                        success:
+                          type: boolean
+                          example: false
+                        status:
+                          type: integer
+                          example: 400
+                    data:
+                      type: null
+          "500":
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    meta:
+                      type: object
+                      properties:
+                        message:
+                          type: string
+                          example: "Failed to retrieve document requirements"
+                        success:
+                          type: boolean
+                          example: false
+                        status:
+                          type: integer
+                          example: 500
+                    data:
+                      type: null
+
+  /v1/financing/requests:
+      post:
+        tags:
+        - Financing Requests
+        summary: Create a new financing application request
+        description: Create a financing application for a specific product with user inputs and consent
+        security:
+        - bearerAuth: []
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - product_id
+                - inputs
+                - consent
+                properties:
+                  product_id:
+                    type: string
+                    format: uuid
+                    description: UUID of the lender product
+                    example: "550e8400-e29b-41d4-a716-446655440000"
+                  listing_id:
+                    type: string
+                    format: uuid
+                    description: Optional UUID of the property listing
+                    example: "660e8400-e29b-41d4-a716-446655440000"
+                  inputs:
+                    type: object
+                    required:
+                    - market
+                    - residency
+                    - employment
+                    - purchase_price
+                    - down_payment
+                    - tenor_years
+                    properties:
+                      market:
+                        type: string
+                        pattern: "^[A-Za-z]{2}$"
+                        description: 2-letter country code
+                        example: "ae"
+                      residency:
+                        type: string
+                        enum: [ res, nonres ]
+                        description: Residency status
+                        example: "res"
+                      employment:
+                        type: string
+                        enum: [ employed, self, company ]
+                        description: Employment type
+                        example: "employed"
+                      purchase_price:
+                        type: number
+                        minimum: 1000
+                        maximum: 100000000
+                        description: Property purchase price
+                        example: 1000000
+                      down_payment:
+                        type: number
+                        minimum: 0
+                        description: Down payment amount
+                        example: 200000
+                      tenor_years:
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                        description: Loan tenor in years
+                        example: 25
+                      monthly_limit:
+                        type: number
+                        minimum: 100
+                        maximum: 1000000
+                        description: Optional monthly payment limit
+                        example: 4500
+                      ltv_cap:
+                        type: number
+                        minimum: 1
+                        maximum: 100
+                        description: Optional LTV cap percentage
+                        example: 85
+                  consent:
+                    type: object
+                    required:
+                    - credit_pull
+                    properties:
+                      credit_pull:
+                        type: boolean
+                        description: Consent for credit pull (must be true)
+                        example: true
+        responses:
+          '201':
+            description: Financing application created successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          application_id:
+                            type: string
+                            format: uuid
+                example:
+                  meta:
+                    message: "Financing application created successfully"
+                    success: true
+                    status: 201
+                  data:
+                    application_id: "770e8400-e29b-41d4-a716-446655440000"
+          '400':
+            description: Bad request - validation error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '401':
+            description: Unauthorized - authentication required
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Product not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+      get:
+        tags:
+        - Financing Requests
+        summary: Get all user financing applications
+        description: Retrieve all financing applications for the authenticated user
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [ draft, submitted, under_review, approved, rejected ]
+          description: Filter by application status
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number for pagination
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+          description: Number of items per page
+        responses:
+          '200':
+            description: Applications retrieved successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          applications:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/FinancingApplicationSummary'
+                          pagination:
+                            type: object
+                            properties:
+                              total:
+                                type: integer
+                              page:
+                                type: integer
+                              limit:
+                                type: integer
+                              total_pages:
+                                type: integer
+                example:
+                  meta:
+                    message: "Applications retrieved successfully"
+                    success: true
+                    status: 200
+                  data:
+                    applications:
+                    - id: "770e8400-e29b-41d4-a716-446655440000"
+                      status: "submitted"
+                      consent_credit_pull: true
+                      submitted_at: "2025-09-30T10:30:00Z"
+                      decision_at: null
+                      listing_id: "660e8400-e29b-41d4-a716-446655440000"
+                      product:
+                        id: "550e8400-e29b-41d4-a716-446655440000"
+                        product_code: "ENBD-RES-FIX-001"
+                        rate_type: "fixed"
+                        lender:
+                          id: "440e8400-e29b-41d4-a716-446655440000"
+                          name: "Emirates NBD Bank"
+                          logo: "https://example.com/logo.png"
+                      created_at: "2025-09-30T10:00:00Z"
+                      updated_at: "2025-09-30T10:30:00Z"
+                    pagination:
+                      total: 15
+                      page: 1
+                      limit: 10
+                      total_pages: 2
+          '401':
+            description: Unauthorized
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/requests/{id}:
+      get:
+        tags:
+        - Financing Requests
+        summary: Get a specific financing application
+        description: Retrieve details of a financing application by ID
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Application ID
+        responses:
+          '200':
+            description: Application retrieved successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FinancingApplicationDetails'
+                example:
+                  meta:
+                    message: "Application retrieved successfully"
+                    success: true
+                    status: 200
+                  data:
+                    id: "770e8400-e29b-41d4-a716-446655440000"
+                    user_id: "880e8400-e29b-41d4-a716-446655440000"
+                    status: "submitted"
+                    consent_credit_pull: true
+                    consent_at: "2025-09-30T10:00:00Z"
+                    submitted_at: "2025-09-30T10:30:00Z"
+                    decision_at: null
+                    listing_id: "660e8400-e29b-41d4-a716-446655440000"
+                    inputs:
+                      market: "ae"
+                      residency: "res"
+                      employment: "employed"
+                      purchase_price: 1000000
+                      down_payment: 200000
+                      tenor_years: 25
+                      monthly_limit: 4500
+                      ltv_cap: 85
+                    product:
+                      id: "550e8400-e29b-41d4-a716-446655440000"
+                      product_code: "ENBD-RES-FIX-001"
+                      rate_type: "fixed"
+                      lender:
+                        id: "440e8400-e29b-41d4-a716-446655440000"
+                        name: "Emirates NBD Bank"
+                        logo: "https://example.com/logo.png"
+                    documents: []
+                    created_at: "2025-09-30T10:00:00Z"
+                    updated_at: "2025-09-30T10:30:00Z"
+          '401':
+            description: Unauthorized
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '403':
+            description: Forbidden - user doesn't have permission
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Application not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+      patch:
+        tags:
+        - Financing Requests
+        summary: Update financing application status
+        description: Update the status or notes of a financing application
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Application ID
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ draft, submitted, under_review, approved, rejected ]
+                    description: New application status
+                  notes:
+                    type: string
+                    description: Additional notes
+              example:
+                status: "under_review"
+                notes: "Requested additional documents"
+        responses:
+          '200':
+            description: Application updated successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          application_id:
+                            type: string
+                            format: uuid
+                          status:
+                            type: string
+                example:
+                  meta:
+                    message: "Application updated successfully"
+                    success: true
+                    status: 200
+                  data:
+                    application_id: "770e8400-e29b-41d4-a716-446655440000"
+                    status: "under_review"
+          '400':
+            description: Bad request
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '401':
+            description: Unauthorized
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '403':
+            description: Forbidden
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Application not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+      delete:
+        tags:
+        - Financing Requests
+        summary: Delete a financing application
+        description: Soft delete a financing application (only draft applications can be deleted)
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Application ID
+        responses:
+          '200':
+            description: Application deleted successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          application_id:
+                            type: string
+                            format: uuid
+                          message:
+                            type: string
+                example:
+                  meta:
+                    message: "Application deleted successfully"
+                    success: true
+                    status: 200
+                  data:
+                    application_id: "770e8400-e29b-41d4-a716-446655440000"
+                    message: "Application deleted successfully"
+          '400':
+            description: Bad request - cannot delete non-draft applications
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '401':
+            description: Unauthorized
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '403':
+            description: Forbidden
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Application not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/requests/{id}/submit:
+      post:
+        tags:
+        - Financing Requests
+        summary: Submit a financing application
+        description: Submit a draft financing application for review
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Application ID
+        responses:
+          '200':
+            description: Application submitted successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          application_id:
+                            type: string
+                            format: uuid
+                          status:
+                            type: string
+                          submitted_at:
+                            type: string
+                            format: date-time
+                example:
+                  meta:
+                    message: "Application submitted successfully"
+                    success: true
+                    status: 200
+                  data:
+                    application_id: "770e8400-e29b-41d4-a716-446655440000"
+                    status: "submitted"
+                    submitted_at: "2025-09-30T10:30:00Z"
+          '400':
+            description: Bad request - application cannot be submitted
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '401':
+            description: Unauthorized
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '403':
+            description: Forbidden
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Application not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/requests/{applicationId}/documents:
+      post:
+        tags:
+        - Financing Requests
+        summary: Upload a document for a financing application
+        description: |
+          Upload a document file (PDF, DOC, DOCX, JPG, PNG) for a specific financing application.
+          Maximum file size: 10MB.
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: path
+          name: applicationId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: ID of the financing application
+          example: "770e8400-e29b-41d4-a716-446655440000"
+        requestBody:
+          required: true
+          content:
+            multipart/form-data:
+              schema:
+                type: object
+                required:
+                - document
+                - document_type_id
+                properties:
+                  document:
+                    type: string
+                    format: binary
+                    description: The document file to upload (PDF, DOC, DOCX, JPG, PNG)
+                  document_type_id:
+                    type: string
+                    format: uuid
+                    description: ID of the document type (e.g., passport, salary slip, bank statement)
+                    example: "880e8400-e29b-41d4-a716-446655440000"
+                  document_requirement_id:
+                    type: string
+                    format: uuid
+                    description: Optional ID of the specific document requirement this fulfills
+                    example: "990e8400-e29b-41d4-a716-446655440000"
+        responses:
+          '201':
+            description: Document uploaded successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                            description: Document record ID
+                          application_id:
+                            type: string
+                            format: uuid
+                          document_type_id:
+                            type: string
+                            format: uuid
+                          file:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                              original_filename:
+                                type: string
+                              mime_type:
+                                type: string
+                              size_bytes:
+                                type: integer
+                              uploaded_at:
+                                type: string
+                                format: date-time
+                          status:
+                            type: string
+                            enum: [ uploaded, verified, rejected ]
+                          uploaded_at:
+                            type: string
+                            format: date-time
+                example:
+                  meta:
+                    message: "Document uploaded successfully"
+                    success: true
+                    status: 201
+                  data:
+                    id: "aa0e8400-e29b-41d4-a716-446655440000"
+                    application_id: "770e8400-e29b-41d4-a716-446655440000"
+                    document_type_id: "880e8400-e29b-41d4-a716-446655440000"
+                    file:
+                      id: "bb0e8400-e29b-41d4-a716-446655440000"
+                      original_filename: "passport.pdf"
+                      mime_type: "application/pdf"
+                      size_bytes: 2048576
+                      uploaded_at: "2025-10-10T10:00:00Z"
+                    status: "uploaded"
+                    uploaded_at: "2025-10-10T10:00:00Z"
+          '400':
+            description: Bad request - invalid file type, file too large, or missing required fields
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+                examples:
+                  invalid_file_type:
+                    value:
+                      meta:
+                        message: "Invalid file type. Allowed types: PDF, DOC, DOCX, JPG, PNG"
+                        success: false
+                        status: 400
+                      data: null
+                  file_too_large:
+                    value:
+                      meta:
+                        message: "File size exceeds maximum limit of 10MB"
+                        success: false
+                        status: 400
+                      data: null
+                  missing_document:
+                    value:
+                      meta:
+                        message: "No document file provided"
+                        success: false
+                        status: 400
+                      data: null
+          '401':
+            description: Unauthorized - authentication required
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Application or document type not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+      get:
+        tags:
+        - Financing Requests
+        summary: Get all documents for a financing application
+        description: Retrieve all uploaded documents for a specific financing application
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: path
+          name: applicationId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: ID of the financing application
+          example: "770e8400-e29b-41d4-a716-446655440000"
+        responses:
+          '200':
+            description: Documents retrieved successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            application_id:
+                              type: string
+                              format: uuid
+                            document_type:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                  format: uuid
+                                code:
+                                  type: string
+                                  example: "PASSPORT"
+                                category:
+                                  type: string
+                                  example: "IDENTITY"
+                                name:
+                                  type: string
+                                  example: "Passport"
+                            file:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                  format: uuid
+                                original_filename:
+                                  type: string
+                                mime_type:
+                                  type: string
+                                size_bytes:
+                                  type: integer
+                            status:
+                              type: string
+                              enum: [ uploaded, verified, rejected ]
+                            uploaded_at:
+                              type: string
+                              format: date-time
+                            verified_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            rejection_reason:
+                              type: string
+                              nullable: true
+                example:
+                  meta:
+                    message: "Documents retrieved successfully"
+                    success: true
+                    status: 200
+                  data:
+                  - id: "aa0e8400-e29b-41d4-a716-446655440000"
+                    application_id: "770e8400-e29b-41d4-a716-446655440000"
+                    document_type:
+                      id: "880e8400-e29b-41d4-a716-446655440000"
+                      code: "PASSPORT"
+                      category: "IDENTITY"
+                      name: "Passport"
+                    file:
+                      id: "bb0e8400-e29b-41d4-a716-446655440000"
+                      original_filename: "passport.pdf"
+                      mime_type: "application/pdf"
+                      size_bytes: 2048576
+                    status: "uploaded"
+                    uploaded_at: "2025-10-10T10:00:00Z"
+                    verified_at: null
+                    rejection_reason: null
+          '401':
+            description: Unauthorized
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Application not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/financing/requests/{applicationId}/documents/{documentId}:
+      delete:
+        tags:
+        - Financing Requests
+        summary: Remove a document from a financing application
+        description: Delete a specific document from a financing application (soft delete with S3 removal)
+        security:
+        - bearerAuth: []
+        parameters:
+        - in: path
+          name: applicationId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: ID of the financing application
+          example: "770e8400-e29b-41d4-a716-446655440000"
+        - in: path
+          name: documentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: ID of the document to remove
+          example: "aa0e8400-e29b-41d4-a716-446655440000"
+        responses:
+          '200':
+            description: Document removed successfully
+            content:
+              application/json:
+                schema:
+                  allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          document_id:
+                            type: string
+                            format: uuid
+                          message:
+                            type: string
+                example:
+                  meta:
+                    message: "Document removed successfully"
+                    success: true
+                    status: 200
+                  data:
+                    document_id: "aa0e8400-e29b-41d4-a716-446655440000"
+                    message: "Document removed successfully"
+          '401':
+            description: Unauthorized
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '404':
+            description: Document or application not found
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+          '500':
+            description: Internal server error
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/ErrorResponse'
+  # /v1/financing/categories:
+  #   get:
+  #     tags:
+  #       - Financing
+  #     summary: Get financing categories
+  #     description: Retrieve all active financing categories
+  #     parameters:
+  #       - in: query
+  #         name: language_id
+  #         schema:
+  #           type: string
+  #           format: uuid
+  #         required: false
+  #         description: Language UUID for translations. If not provided or invalid, falls back to default language
+  #     responses:
+  #       '200':
+  #         description: Financing categories retrieved successfully
+  #         content:
+  #           application/json:
+  #             schema:
+  #               allOf:
+  #                 - $ref: '#/components/schemas/SuccessResponse'
+  #                 - type: object
+  #                   properties:
+  #                     data:
+  #                       $ref: '#/components/schemas/FinancingCategoriesResponse'
+  #             example:
+  #               meta:
+  #                 message: "Financing categories retrieved successfully"
+  #                 success: true
+  #                 status: 200
+  #               data:
+  #                 categories:
+  #                   - id: "550e8400-e29b-41d4-a716-446655440000"
+  #                     title: "Personal homes & small investments"
+  #                     is_active: true
+  #                   - id: "550e8400-e29b-41d4-a716-446655440001"
+  #                     title: "Others financing"
+  #                     is_active: true
+  #                 total: 2
+  #                 language: "en"
+  #       '500':
+  #         description: Internal server error
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: '#/components/schemas/ErrorResponse'
+
+  # /v1/financing/categories/{categoryId}/types:
+  #   get:
+  #     tags:
+  #       - Financing
+  #     summary: Get financing types by category
+  #     description: Retrieve all financing types for a specific category
+  #     parameters:
+  #       - in: path
+  #         name: categoryId
+  #         required: true
+  #         schema:
+  #           type: string
+  #           format: uuid
+  #         description: Category UUID
+  #       - in: query
+  #         name: language_id
+  #         schema:
+  #           type: string
+  #           format: uuid
+  #         required: false
+  #         description: Language UUID for translations. If not provided or invalid, falls back to default language
+  #     responses:
+  #       '200':
+  #         description: Financing types retrieved successfully
+  #         content:
+  #           application/json:
+  #             schema:
+  #               allOf:
+  #                 - $ref: '#/components/schemas/SuccessResponse'
+  #                 - type: object
+  #                   properties:
+  #                     data:
+  #                       $ref: '#/components/schemas/FinancingTypesResponse'
+  #             example:
+  #               meta:
+  #                 message: "Financing types retrieved successfully"
+  #                 success: true
+  #                 status: 200
+  #               data:
+  #                 types:
+  #                   - id: "660e8400-e29b-41d4-a716-446655440000"
+  #                     title: "Fixed Residential mortgage"
+  #                     description: "Personal homes & small investments"
+  #                     interest_rate_range: "2% - 5%"
+  #                     interest_rate_min: 2.0
+  #                     interest_rate_max: 5.0
+  #                     is_active: true
+  #                     features:
+  #                       - id: "770e8400-e29b-41d4-a716-446655440000"
+  #                         text: "Are a first-time home buyer"
+  #                         sort_order: 0
+  #                       - id: "770e8400-e29b-41d4-a716-446655440001"
+  #                         text: "Want a long-term property investment"
+  #                         sort_order: 1
+  #                 total: 4
+  #                 category_id: "550e8400-e29b-41d4-a716-446655440000"
+  #                 language: "en"
+  #       '500':
+  #         description: Internal server error
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    LocaleHeader:
+      in: header
+      name: locale
+      schema:
+        type: string
+        example: en
+        enum: [ en, ar, es, ru, zh, hi ]
+      description: Language code for response translations (defaults to 'en' if not provided)
+
+    OptionalAuthHeader:
+      in: header
+      name: Authorization
+      required: false
+      schema:
+        type: string
+        format: bearer
+        example: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+      description: Optional JWT token for authenticated requests (enables user profile integration)
+
+  schemas:
+    Bank:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Bank/lender unique identifier
+        name:
+          type: string
+          description: Bank/lender name
+        logo_url:
+          type: string
+          format: uri
+          nullable: true
+          description: URL to bank/lender logo image
+        market:
+          type: string
+          pattern: '^[a-z]{2}$'
+          description: Market code (ISO 3166-1 alpha-2 country code in lowercase)
+      required:
+      - id
+      - name
+      - logo_url
+      - market
+      example:
+        id: "550e8400-e29b-41d4-a716-446655440000"
+        name: "Emirates NBD Bank"
+        logo_url: "https://cdn.brandfetch.io/idHL5VpF2b/w/570/h/160/theme/light/logo.png"
+        market: "ae"
+
+    BanksResponse:
+      type: object
+      properties:
+        banks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bank'
+          description: List of banks/lenders available in the specified market
+        total:
+          type: integer
+          description: Total number of banks
+        market:
+          type: string
+          pattern: '^[a-z]{2}$'
+          description: Market code used for the query
+        language:
+          type: string
+          description: Language code used for translations
+      required:
+      - banks
+      - total
+      - market
+      - language
+      example:
+        banks:
+        - id: "550e8400-e29b-41d4-a716-446655440000"
+          name: "Emirates NBD Bank"
+          logo_url: "https://cdn.brandfetch.io/idHL5VpF2b/w/570/h/160/theme/light/logo.png"
+          market: "ae"
+        total: 2
+        market: "ae"
+        language: "en"
+
+    EnumOption:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Enum key/value
+        label_key:
+          type: string
+          description: Localization key for display label
+        flag_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Optional flag/icon URL (mainly for markets)
+      required:
+      - key
+      - label_key
+      example:
+        key: "fixed"
+        label_key: "product_type.fixed"
+
+    MarketOption:
+      allOf:
+      - $ref: '#/components/schemas/EnumOption'
+      - type: object
+        properties:
+          flag_url:
+            type: string
+            format: uri
+            nullable: true
+            description: Country flag URL
+      example:
+        key: "ae"
+        label_key: "market.ae"
+        flag_url: "https://example.com/flags/ae.png"
+
+    RangeDefaults:
+      type: object
+      properties:
+        min:
+          type: number
+          format: float
+          description: Minimum value
+        max:
+          type: number
+          format: float
+          description: Maximum value
+      required:
+      - min
+      - max
+      example:
+        min: 2.75
+        max: 15.0
+
+    MetaEnums:
+      type: object
+      properties:
+        product_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnumOption'
+          description: Available product types
+        markets:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketOption'
+          description: Available markets with flag URLs
+        residency_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnumOption'
+          description: Residency status options
+        employment_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnumOption'
+          description: Employment type options
+      required:
+      - product_types
+      - markets
+      - residency_types
+      - employment_types
+
+    MetaDefaults:
+      type: object
+      properties:
+        apr_range:
+          $ref: '#/components/schemas/RangeDefaults'
+        ltv_range:
+          $ref: '#/components/schemas/RangeDefaults'
+        tenor_range:
+          $ref: '#/components/schemas/RangeDefaults'
+      required:
+      - apr_range
+      - ltv_range
+      - tenor_range
+      example:
+        apr_range:
+          min: 2.75
+          max: 15.0
+        ltv_range:
+          min: 50.0
+          max: 95.0
+        tenor_range:
+          min: 5
+          max: 30
+
+    MetaFeeKeys:
+      type: object
+      properties:
+        origination:
+          type: string
+          description: Origination fee label key
+        origination_description:
+          type: string
+          description: Origination fee description key
+        valuation:
+          type: string
+          description: Valuation fee label key
+        valuation_description:
+          type: string
+          description: Valuation fee description key
+        registration:
+          type: string
+          description: Registration fee label key
+        registration_description:
+          type: string
+          description: Registration fee description key
+        legal:
+          type: string
+          description: Legal fee label key
+        legal_description:
+          type: string
+          description: Legal fee description key
+        processing:
+          type: string
+          description: Processing fee label key
+        processing_description:
+          type: string
+          description: Processing fee description key
+        administration:
+          type: string
+          description: Administration fee label key
+        administration_description:
+          type: string
+          description: Administration fee description key
+        early_settlement:
+          type: string
+          description: Early settlement fee label key
+        early_settlement_description:
+          type: string
+          description: Early settlement fee description key
+        broker:
+          type: string
+          description: Broker fee label key
+        broker_description:
+          type: string
+          description: Broker fee description key
+      additionalProperties:
+        type: string
+        description: Additional fee localization keys
+      example:
+        origination: "fees.origination"
+        origination_description: "fees.origination_description"
+        valuation: "fees.valuation"
+        valuation_description: "fees.valuation_description"
+
+    FinancingMeta:
+      type: object
+      properties:
+        enums:
+          $ref: '#/components/schemas/MetaEnums'
+        defaults:
+          $ref: '#/components/schemas/MetaDefaults'
+        fee_keys:
+          $ref: '#/components/schemas/MetaFeeKeys'
+      required:
+      - enums
+      - defaults
+      - fee_keys
+
+    MetaResponse:
+      type: object
+      properties:
+        meta:
+          $ref: '#/components/schemas/FinancingMeta'
+        language:
+          type: string
+          description: Language code used for response
+      required:
+      - meta
+      - language
+      example:
+        meta:
+          enums:
+            product_types:
+            - key: "fixed"
+              label_key: "product_type.fixed"
+            - key: "variable"
+              label_key: "product_type.variable"
+            markets:
+            - key: "ae"
+              label_key: "market.ae"
+              flag_url: "https://example.com/flags/ae.png"
+            residency_types:
+            - key: "res"
+              label_key: "residency.resident"
+            - key: "nonres"
+              label_key: "residency.non_resident"
+            employment_types:
+            - key: "employed"
+              label_key: "employment.salaried"
+            - key: "self"
+              label_key: "employment.self_employed"
+          defaults:
+            apr_range:
+              min: 2.75
+              max: 15.0
+            ltv_range:
+              min: 50.0
+              max: 95.0
+            tenor_range:
+              min: 5
+              max: 30
+          fee_keys:
+            origination: "fees.origination"
+            valuation: "fees.valuation"
+            registration: "fees.registration"
+            legal: "fees.legal"
+        language: "en"
+
+    ProductFees:
+      type: object
+      properties:
+        origination:
+          type: number
+          format: float
+          nullable: true
+          description: Origination fee as percentage of loan amount
+        valuation:
+          type: number
+          format: float
+          nullable: true
+          description: Property valuation fee (fixed amount)
+        registration:
+          type: number
+          format: float
+          nullable: true
+          description: Registration fee (fixed amount)
+        legal:
+          type: number
+          format: float
+          nullable: true
+          description: Legal fees (fixed amount)
+      example:
+        origination: 0.5
+        valuation: 2500
+        registration: 1500
+        legal: 3000
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Product unique identifier
+        bank_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Bank/lender unique identifier
+        type:
+          type: string
+          description: Product type
+          example: "fixed"
+        apr_min:
+          type: number
+          format: float
+          description: Minimum Annual Percentage Rate
+        apr_max:
+          type: number
+          format: float
+          description: Maximum Annual Percentage Rate
+        ltv_max:
+          type: number
+          format: float
+          description: Maximum Loan-to-Value ratio percentage
+        tenor_min:
+          type: number
+          format: integer
+          description: Minimum loan tenor in years
+        tenor_max:
+          type: number
+          format: integer
+          description: Maximum loan tenor in years
+        fees:
+          $ref: '#/components/schemas/ProductFees'
+        label_key:
+          type: string
+          description: Localization key for product label
+        notes_key:
+          type: string
+          description: Localization key for product notes
+        availability_state:
+          type: string
+          enum: [ available, limited, unavailable ]
+          description: Product availability based on filter criteria
+      required:
+      - id
+      - type
+      - apr_min
+      - apr_max
+      - ltv_max
+      - tenor_min
+      - tenor_max
+      - fees
+      - label_key
+      - notes_key
+      - availability_state
+      example:
+        id: "550e8400-e29b-41d4-a716-446655440000"
+        bank_id: "660e8400-e29b-41d4-a716-446655440000"
+        type: "fixed"
+        apr_min: 2.99
+        apr_max: 4.25
+        ltv_max: 80
+        tenor_min: 12
+        tenor_max: 25
+        fees:
+          origination: 0.5
+          valuation: 2500
+          registration: 1500
+          legal: 3000
+        label_key: "product.emirates_nbd_bank.enbd_fixed_res_01.label"
+        notes_key: "product.emirates_nbd_bank.enbd_fixed_res_01.notes"
+        availability_state: "available"
+
+    ProductFilters:
+      type: object
+      properties:
+        market:
+          type: string
+          pattern: '^[a-z]{2}$'
+          description: Market code used for filtering
+        residency:
+          type: string
+          enum: [ res, nonres ]
+          nullable: true
+          description: Residency status filter
+        employment:
+          type: string
+          enum: [ employed, self, company ]
+          nullable: true
+          description: Employment type filter
+        type:
+          type: string
+          enum: [ fixed, variable, commercial, lease_rental, off_plan, seller, lombard, bridge, islamic ]
+          nullable: true
+          description: Product type filter
+        amount:
+          type: number
+          format: float
+          nullable: true
+          description: Loan amount filter
+        tenor_years:
+          type: number
+          format: float
+          nullable: true
+          description: Loan tenure filter in years
+      required:
+      - market
+      example:
+        market: "ae"
+        residency: "res"
+        type: "fixed"
+
+    ProductsResponse:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+          description: List of financing products matching filter criteria
+        total:
+          type: integer
+          description: Total number of products
+        filters:
+          $ref: '#/components/schemas/ProductFilters'
+        language:
+          type: string
+          description: Language code used for translations
+      required:
+      - products
+      - total
+      - filters
+      - language
+      example:
+        products:
+        - id: "550e8400-e29b-41d4-a716-446655440000"
+          bank_id: "660e8400-e29b-41d4-a716-446655440000"
+          type: "fixed"
+          apr_min: 2.99
+          apr_max: 4.25
+          ltv_max: 80
+          tenor_min: 12
+          tenor_max: 25
+          fees:
+            origination: 0.5
+            valuation: 2500
+            registration: 1500
+            legal: 3000
+          label_key: "product.emirates_nbd_bank.enbd_fixed_res_01.label"
+          notes_key: "product.emirates_nbd_bank.enbd_fixed_res_01.notes"
+          availability_state: "available"
+        total: 8
+        filters:
+          market: "ae"
+          residency: "res"
+          type: "fixed"
+        language: "en"
+
+    FinancingFeature:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Feature unique identifier
+        text:
+          type: string
+          description: Feature description text
+        sort_order:
+          type: integer
+          description: Display order of the feature
+      required:
+      - id
+      - text
+      - sort_order
+      example:
+        id: "770e8400-e29b-41d4-a716-446655440000"
+        text: "Are a first-time home buyer"
+        sort_order: 0
+
+    FinancingType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Type unique identifier
+        title:
+          type: string
+          description: Type title
+        description:
+          type: string
+          description: Type description
+        interest_rate_range:
+          type: string
+          description: Formatted interest rate range
+          example: "2% - 5%"
+        interest_rate_min:
+          type: number
+          format: float
+          description: Minimum interest rate
+        interest_rate_max:
+          type: number
+          format: float
+          description: Maximum interest rate
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancingFeature'
+          description: List of features for this financing type
+        is_active:
+          type: boolean
+          description: Whether the type is active
+      required:
+      - id
+      - title
+      - description
+      - interest_rate_range
+      - interest_rate_min
+      - interest_rate_max
+      - features
+      - is_active
+      example:
+        id: "660e8400-e29b-41d4-a716-446655440000"
+        title: "Fixed Residential mortgage"
+        description: "Personal homes & small investments"
+        interest_rate_range: "2% - 5%"
+        interest_rate_min: 2.0
+        interest_rate_max: 5.0
+        is_active: true
+        features:
+        - id: "770e8400-e29b-41d4-a716-446655440000"
+          text: "Are a first-time home buyer"
+          sort_order: 0
+
+    FinancingCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Category unique identifier
+        title:
+          type: string
+          description: Category title
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancingType'
+          description: List of financing types in this category
+        is_active:
+          type: boolean
+          description: Whether the category is active
+      required:
+      - id
+      - title
+      - types
+      - is_active
+      example:
+        id: "550e8400-e29b-41d4-a716-446655440000"
+        title: "Personal homes & small investments"
+        is_active: true
+        types: []
+
+    FinancingCategorySimple:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Category unique identifier
+        title:
+          type: string
+          description: Category title
+        is_active:
+          type: boolean
+          description: Whether the category is active
+      required:
+      - id
+      - title
+      - is_active
+      example:
+        id: "550e8400-e29b-41d4-a716-446655440000"
+        title: "Personal homes & small investments"
+        is_active: true
+
+    FinancingOptionsResponse:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancingCategory'
+          description: List of financing categories with types and features
+        total_categories:
+          type: integer
+          description: Total number of categories
+        language:
+          type: string
+          description: Language code used for translations
+      required:
+      - categories
+      - total_categories
+      - language
+      example:
+        categories:
+        - id: "550e8400-e29b-41d4-a716-446655440000"
+          title: "Personal homes & small investments"
+          is_active: true
+          types: []
+        total_categories: 2
+        language: "en"
+
+    FinancingCategoriesResponse:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancingCategorySimple'
+          description: List of financing categories
+        total:
+          type: integer
+          description: Total number of categories
+        language:
+          type: string
+          description: Language code used for translations
+      required:
+      - categories
+      - total
+      - language
+      example:
+        categories:
+        - id: "550e8400-e29b-41d4-a716-446655440000"
+          title: "Personal homes & small investments"
+          is_active: true
+        total: 2
+        language: "en"
+
+    FinancingTypesResponse:
+      type: object
+      properties:
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancingType'
+          description: List of financing types
+        total:
+          type: integer
+          description: Total number of types
+        category_id:
+          type: string
+          format: uuid
+          description: Category ID these types belong to
+        language:
+          type: string
+          description: Language code used for translations
+      required:
+      - types
+      - total
+      - category_id
+      - language
+      example:
+        types:
+        - id: "660e8400-e29b-41d4-a716-446655440000"
+          title: "Fixed Residential mortgage"
+          description: "Personal homes & small investments"
+          interest_rate_range: "2% - 5%"
+          interest_rate_min: 2.0
+          interest_rate_max: 5.0
+          is_active: true
+          features: []
+        total: 4
+        category_id: "550e8400-e29b-41d4-a716-446655440000"
+        language: "en"
+
+    InterestRateRange:
+      type: object
+      properties:
+        range:
+          type: string
+          description: Interest rate range string
+          example: "2% - 5%"
+        count:
+          type: integer
+          description: Number of financing types in this range
+        min:
+          type: number
+          format: float
+          description: Minimum interest rate
+        max:
+          type: number
+          format: float
+          description: Maximum interest rate
+      required:
+      - range
+      - count
+      - min
+      - max
+      example:
+        range: "2% - 5%"
+        count: 3
+        min: 2.0
+        max: 5.0
+
+    AllFinancingTypesResponse:
+      type: object
+      properties:
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancingType'
+          description: List of all financing types
+        total:
+          type: integer
+          description: Total number of types
+        interest_rate_ranges:
+          type: array
+          items:
+            $ref: '#/components/schemas/InterestRateRange'
+          description: Interest rate range counts
+        language:
+          type: string
+          description: Language code used for translations
+      required:
+      - types
+      - total
+      - interest_rate_ranges
+      - language
+      example:
+        types:
+        - id: "660e8400-e29b-41d4-a716-446655440000"
+          title: "Fixed Residential mortgage"
+          description: "Personal homes & small investments"
+          interest_rate_range: "2% - 5%"
+          interest_rate_min: 2.0
+          interest_rate_max: 5.0
+          is_active: true
+          features: []
+        total: 6
+        interest_rate_ranges:
+        - range: "2% - 5%"
+          count: 3
+          min: 2.0
+          max: 5.0
+        language: "en"
+
+    RecommendationRequest:
+      type: object
+      properties:
+        market:
+          type: string
+          pattern: '^[A-Za-z]{2}$'
+          description: Market identifier using ISO 3166-1 alpha-2 country code
+          example: "ae"
+        residency:
+          type: string
+          enum: [ res, nonres ]
+          description: Residency status - 'res' for resident, 'nonres' for non-resident
+          example: "res"
+        employment:
+          type: string
+          enum: [ employed, self, company ]
+          description: Employment type - 'employed' for salaried, 'self' for self-employed, 'company' for company owner
+          example: "employed"
+        purchase_price:
+          type: number
+          format: float
+          minimum: 1000
+          maximum: 100000000
+          description: Property purchase price in currency units
+          example: 1000000
+        down_payment:
+          type: number
+          format: float
+          minimum: 0
+          description: Down payment amount (cannot exceed purchase price)
+          example: 200000
+        tenor_years:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Desired loan tenure in years
+          example: 25
+        monthly_limit:
+          type: number
+          format: float
+          minimum: 100
+          maximum: 1000000
+          nullable: true
+          description: Maximum affordable monthly payment
+          example: 4500
+        ltv_cap:
+          type: number
+          format: float
+          minimum: 1
+          maximum: 100
+          nullable: true
+          description: Maximum acceptable LTV ratio percentage
+          example: 85
+        listing_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional property listing ID for tracking
+          example: "550e8400-e29b-41d4-a716-446655440000"
+      required:
+      - market
+      - residency
+      - employment
+      - purchase_price
+      - down_payment
+      - tenor_years
+      example:
+        market: "ae"
+        residency: "res"
+        employment: "employed"
+        purchase_price: 1000000
+        down_payment: 200000
+        tenor_years: 25
+        monthly_limit: 4500
+        ltv_cap: 85
+
+    RecommendationReasons:
+      type: object
+      properties:
+        affordability:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Affordability score based on monthly payment vs. income/limit
+          example: 95
+        suitability:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Product suitability score for user profile and requirements
+          example: 90
+        fees:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Fee competitiveness score (lower fees = higher score)
+          example: 88
+        popularity:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Product popularity and market acceptance score
+          example: 85
+      required:
+      - affordability
+      - suitability
+      - fees
+      - popularity
+
+    ProductRecommendation:
+      type: object
+      properties:
+        product:
+          type: object
+          description: Full lender product details with translations and lender information
+          properties:
+            id:
+              type: string
+              format: uuid
+              description: Product unique identifier
+            lender:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                logo_asset_url:
+                  type: string
+                  format: uri
+                  nullable: true
+            rate_type:
+              type: string
+              enum: [ fixed, variable, mixed ]
+            headline_range_min_pct:
+              type: number
+              format: float
+            headline_range_max_pct:
+              type: number
+              format: float
+            max_ltv_pct:
+              type: number
+              format: float
+            term_months:
+              type: integer
+            min_downpayment_pct:
+              type: number
+              format: float
+            early_settlement_rules:
+              type: object
+              nullable: true
+            translations:
+              type: array
+              items:
+                type: object
+                properties:
+                  marketing_title:
+                    type: string
+                  marketing_bullets:
+                    type: array
+                    items:
+                      type: string
+        score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Overall recommendation score (weighted average of reasons)
+          example: 92.5
+        rank:
+          type: integer
+          minimum: 1
+          description: Recommendation rank (1 = best recommendation)
+          example: 1
+        reasons:
+          $ref: '#/components/schemas/RecommendationReasons'
+        estimated_monthly_payment:
+          type: number
+          format: float
+          description: Estimated monthly payment amount
+          example: 4247.50
+        loan_amount:
+          type: number
+          format: float
+          description: Calculated loan amount (purchase_price - down_payment)
+          example: 800000
+        ltv_ratio:
+          type: number
+          format: float
+          description: Calculated LTV ratio percentage
+          example: 80
+        total_interest:
+          type: number
+          format: float
+          description: Total interest amount over loan term
+          example: 474250
+        processing_fee_amount:
+          type: number
+          format: float
+          description: Estimated processing fees
+          example: 4000
+      required:
+      - product
+      - score
+      - rank
+      - reasons
+      - estimated_monthly_payment
+      - loan_amount
+      - ltv_ratio
+      - total_interest
+      - processing_fee_amount
+
+    RequestSummary:
+      type: object
+      properties:
+        loan_amount:
+          type: number
+          format: float
+          description: Calculated loan amount
+          example: 800000
+        ltv_ratio:
+          type: number
+          format: float
+          description: Calculated LTV ratio percentage
+          example: 80
+        estimated_monthly_range:
+          type: object
+          properties:
+            min:
+              type: number
+              format: float
+              description: Minimum estimated monthly payment across recommendations
+              example: 4156.80
+            max:
+              type: number
+              format: float
+              description: Maximum estimated monthly payment across recommendations
+              example: 4247.50
+          required:
+          - min
+          - max
+      required:
+      - loan_amount
+      - ltv_ratio
+      - estimated_monthly_range
+
+    FiltersApplied:
+      type: object
+      properties:
+        market:
+          type: string
+          description: Market filter applied
+          example: "ae"
+        residency:
+          type: string
+          description: Residency filter applied
+          example: "res"
+        employment:
+          type: string
+          description: Employment filter applied
+          example: "employed"
+        tenor_years:
+          type: integer
+          description: Tenor filter applied
+          example: 25
+        monthly_limit:
+          type: number
+          format: float
+          nullable: true
+          description: Monthly limit filter applied
+          example: 4500
+        ltv_cap:
+          type: number
+          format: float
+          nullable: true
+          description: LTV cap filter applied
+          example: 85
+      required:
+      - market
+      - residency
+      - employment
+      - tenor_years
+
+    RecommendationResponse:
+      type: object
+      properties:
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductRecommendation'
+          description: List of ranked product recommendations
+        request_summary:
+          $ref: '#/components/schemas/RequestSummary'
+        filters_applied:
+          $ref: '#/components/schemas/FiltersApplied'
+        user_profile_used:
+          type: boolean
+          description: Whether user profile data was used in recommendations
+          example: true
+      required:
+      - recommendations
+      - request_summary
+      - filters_applied
+      - user_profile_used
+      example:
+        recommendations:
+        - product:
+            id: "550e8400-e29b-41d4-a716-446655440000"
+            lender:
+              name: "Emirates NBD Bank"
+              logo_asset_url: "https://cdn.brandfetch.io/idHL5VpF2b/w/570/h/160/theme/light/logo.png"
+            rate_type: "fixed"
+            headline_range_min_pct: 2.99
+            headline_range_max_pct: 4.25
+          score: 92.5
+          rank: 1
+          reasons:
+            affordability: 95
+            suitability: 90
+            fees: 88
+            popularity: 85
+          estimated_monthly_payment: 4247.50
+          loan_amount: 800000
+          ltv_ratio: 80
+          total_interest: 474250
+          processing_fee_amount: 4000
+        request_summary:
+          loan_amount: 800000
+          ltv_ratio: 80
+          estimated_monthly_range:
+            min: 4156.80
+            max: 4247.50
+        filters_applied:
+          market: "ae"
+          residency: "res"
+          employment: "employed"
+          tenor_years: 25
+          monthly_limit: 4500
+          ltv_cap: 85
+        user_profile_used: true
+
+    schemas:
+    FinancingApplicationSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [ draft, submitted, under_review, approved, rejected ]
+        consent_credit_pull:
+          type: boolean
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        decision_at:
+          type: string
+          format: date-time
+          nullable: true
+        listing_id:
+          type: string
+          format: uuid
+          nullable: true
+        product:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            product_code:
+              type: string
+            rate_type:
+              type: string
+            lender:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                logo:
+                  type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    FinancingApplicationDetails:
+      allOf:
+      - $ref: '#/components/schemas/FinancingApplicationSummary'
+      - type: object
+        properties:
+          user_id:
+            type: string
+            format: uuid
+          consent_at:
+            type: string
+            format: date-time
+            nullable: true
+          inputs:
+            type: object
+            properties:
+              market:
+                type: string
+              residency:
+                type: string
+              employment:
+                type: string
+              purchase_price:
+                type: number
+              down_payment:
+                type: number
+              tenor_years:
+                type: integer
+              monthly_limit:
+                type: number
+                nullable: true
+              ltv_cap:
+                type: number
+                nullable: true
+          documents:
+            type: array
+            items:
+              type: object
+
+    DocumentRequirementsWithTranslationsData:
+      type: object
+      properties:
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentRequirementWithTranslation'
+        employment_status:
+          $ref: '#/components/schemas/EmploymentStatusInfo'
+        language:
+          type: string
+          example: "en"
+        message:
+          type: string
+          example: "Document requirements retrieved successfully"
+
+    DocumentRequirementWithTranslation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+        document_type_id:
+          type: string
+          format: uuid
+          example: "d4e5f6a7-b8c9-0123-def1-234567890123"
+        document_code:
+          type: string
+          example: "ID_VISA"
+          description: Machine-readable document code
+        document_category:
+          type: string
+          example: "identity"
+          description: Category of the document
+        document_icon:
+          type: string
+          nullable: true
+          example: "id-card-icon"
+          description: Icon identifier for the document
+        document_name:
+          type: string
+          example: "ID/Visa"
+          description: Translated document name
+        document_description:
+          type: string
+          nullable: true
+          example: "Emirates ID or valid visa document"
+          description: Translated document description
+        is_required:
+          type: boolean
+          example: true
+          description: Whether this document is required
+        quantity:
+          type: integer
+          example: 1
+          description: Number of documents required
+        display_order:
+          type: integer
+          example: 1
+          description: Order in which to display the document
+        help_text:
+          type: string
+          nullable: true
+          example: "Please upload a clear copy of your Emirates ID or Visa"
+          description: Help text for the user
+        financing_type:
+          type: string
+          format: uuid
+          example: "e5f6a7b8-c9d0-1234-ef12-345678901234"
+
+    EmploymentStatusInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        code:
+          type: string
+          example: "EMPLOYED"
+          description: Machine-readable employment status code
+        label:
+          type: string
+          example: "Employee"
+          description: Human-readable employment status label

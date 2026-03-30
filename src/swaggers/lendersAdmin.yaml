@@ -1,0 +1,745 @@
+paths:
+  /v1/admin-lenders:
+    post:
+      tags:
+      - Admin API For Lenders
+      summary: Create a new lender
+      description: Create a new bank/lender with optional multilingual translations
+      security:
+      - Authorization: []
+      parameters:
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+        description: Language code for response translations (defaults to 'en' if not provided)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                  description: The primary name of the lender
+                  example: "Emirates NBD Bank"
+                  minLength: 1
+                  maxLength: 255
+                logo_asset_url:
+                  type: string
+                  description: URL to the lender's logo image
+                  example: "https://cdn.example.com/logos/emirates-nbd.png"
+                  format: uri
+                  nullable: true
+                translations:
+                  type: array
+                  description: List of name translations for different languages
+                  items:
+                    type: object
+                    required:
+                    - lang_id
+                    - name
+                    properties:
+                      lang_id:
+                        type: string
+                        format: uuid
+                        description: UUID of the target language
+                        example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                      name:
+                        type: string
+                        description: Translated name of the lender
+                        example: "بنك الإمارات دبي الوطني"
+                        minLength: 1
+                        maxLength: 255
+            example:
+              name: "Emirates NBD Bank"
+              logo_asset_url: "https://cdn.example.com/logos/emirates-nbd.png"
+              translations:
+              - lang_id: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                name: "بنك الإمارات دبي الوطني"
+      responses:
+        '201':
+          description: Lender created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender created successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 201
+                    required: [ message, success, status ]
+                  data:
+                    $ref: '#/components/schemas/Lender'
+                required: [ meta, data ]
+              example:
+                meta:
+                  message: "Lender created successfully"
+                  success: true
+                  status: 201
+                data:
+                  id: "550e8400-e29b-41d4-a716-446655440000"
+                  name: "Emirates NBD Bank"
+                  logo_asset_url: "https://cdn.example.com/logos/emirates-nbd.png"
+                  translations:
+                  - id: "660e8400-e29b-41d4-a716-446655440001"
+                    lender_id: "550e8400-e29b-41d4-a716-446655440000"
+                    lang_id: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                    name: "بنك الإمارات دبي الوطني"
+                    language:
+                      id: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                      code: "ar"
+                      name: "Arabic"
+                      is_active: true
+                    created_at: "2024-01-15T10:30:00.000Z"
+                    updated_at: null
+                    deleted_at: null
+                  created_at: "2024-01-15T10:30:00.000Z"
+                  updated_at: null
+                  deleted_at: null
+        '400':
+          description: Bad request - validation error or missing required fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                meta:
+                  message: "Name is required"
+                  success: false
+                  status: 400
+                data: null
+        '401':
+          description: Unauthorized - invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - lender with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                meta:
+                  message: "Lender with this name already exists"
+                  success: false
+                  status: 409
+                data: null
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+      - Admin API For Lenders
+      summary: Get all lenders
+      description: Retrieve all active lenders with optional language filtering and pagination
+      parameters:
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+          enum: [ en, ar, es, ru, zh, hi ]
+        description: Language code for translation filtering (defaults to 'en' if not provided)
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          example: 1
+        description: Page number for pagination (starts from 1)
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 10
+        description: Number of items per page (max 100)
+      responses:
+        '200':
+          description: Lenders retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lenders retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    oneOf:
+                    - type: array
+                      items:
+                        $ref: '#/components/schemas/Lender'
+                      description: List of lenders when no pagination is specified
+                    - type: object
+                      properties:
+                        lenders:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/Lender'
+                          description: List of lenders for current page
+                        pagination:
+                          $ref: '#/components/schemas/PaginationInfo'
+                      description: Paginated response when page/limit parameters are provided
+                required: [ meta, data ]
+              examples:
+                without_pagination:
+                  summary: All lenders without pagination
+                  value:
+                    meta:
+                      message: "Lenders retrieved successfully"
+                      success: true
+                      status: 200
+                    data:
+                    - id: "550e8400-e29b-41d4-a716-446655440000"
+                      name: "Emirates NBD Bank"
+                      logo_asset_url: "https://cdn.example.com/logos/emirates-nbd.png"
+                      translations: []
+                      created_at: "2024-01-15T10:30:00.000Z"
+                      updated_at: null
+                      deleted_at: null
+                with_pagination:
+                  summary: Paginated lenders response
+                  value:
+                    meta:
+                      message: "Lenders retrieved successfully"
+                      success: true
+                      status: 200
+                    data:
+                      lenders:
+                      - id: "550e8400-e29b-41d4-a716-446655440000"
+                        name: "Emirates NBD Bank"
+                        logo_asset_url: "https://cdn.example.com/logos/emirates-nbd.png"
+                        translations:
+                        - id: "660e8400-e29b-41d4-a716-446655440001"
+                          lender_id: "550e8400-e29b-41d4-a716-446655440000"
+                          lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                          name: "Emirates NBD Bank"
+                          language:
+                            id: "663c8113-8548-4b60-b906-8a2e08277441"
+                            code: "en"
+                            name: "English"
+                            is_active: true
+                          created_at: "2024-01-15T10:30:00.000Z"
+                          updated_at: null
+                          deleted_at: null
+                        created_at: "2024-01-15T10:30:00.000Z"
+                        updated_at: null
+                        deleted_at: null
+                      pagination:
+                        total: 25
+                        page: 1
+                        limit: 10
+                        totalPages: 3
+        '400':
+          description: Bad request - invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                meta:
+                  message: "Page and limit must be positive integers"
+                  success: false
+                  status: 400
+                data: null
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lenders/{id}:
+    get:
+      tags:
+      - Admin API For Lenders
+      summary: Get a lender by ID
+      description: Retrieve a specific lender by its unique identifier with optional language filtering
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: The unique identifier of the lender
+        example: "550e8400-e29b-41d4-a716-446655440000"
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+          enum: [ en, ar, es, ru, zh, hi ]
+        description: Language code for translation filtering (defaults to 'en' if not provided)
+      responses:
+        '200':
+          description: Lender retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    $ref: '#/components/schemas/Lender'
+                required: [ meta, data ]
+              example:
+                meta:
+                  message: "Lender retrieved successfully"
+                  success: true
+                  status: 200
+                data:
+                  id: "550e8400-e29b-41d4-a716-446655440000"
+                  name: "Emirates NBD Bank"
+                  logo_asset_url: "https://cdn.example.com/logos/emirates-nbd.png"
+                  translations:
+                  - id: "660e8400-e29b-41d4-a716-446655440001"
+                    lender_id: "550e8400-e29b-41d4-a716-446655440000"
+                    lang_id: "663c8113-8548-4b60-b906-8a2e08277441"
+                    name: "Emirates NBD Bank"
+                    language:
+                      id: "663c8113-8548-4b60-b906-8a2e08277441"
+                      code: "en"
+                      name: "English"
+                      is_active: true
+                    created_at: "2024-01-15T10:30:00.000Z"
+                    updated_at: null
+                    deleted_at: null
+                  created_at: "2024-01-15T10:30:00.000Z"
+                  updated_at: null
+                  deleted_at: null
+        '400':
+          description: Bad request - invalid or missing lender ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                meta:
+                  message: "Lender ID is required"
+                  success: false
+                  status: 400
+                data: null
+        '404':
+          description: Lender not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                meta:
+                  message: "Lender not found"
+                  success: false
+                  status: 404
+                data: null
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+      - Admin API For Lenders
+      summary: Update a lender
+      description: Update an existing lender's information and translations
+      security:
+      - Authorization: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: The unique identifier of the lender to update
+        example: "550e8400-e29b-41d4-a716-446655440000"
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+        description: Language code for response translations (defaults to 'en' if not provided)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: The primary name of the lender
+                  example: "Emirates NBD Bank Updated"
+                  minLength: 1
+                  maxLength: 255
+                logo_asset_url:
+                  type: string
+                  description: URL to the lender's logo image
+                  example: "https://cdn.example.com/logos/emirates-nbd-new.png"
+                  format: uri
+                  nullable: true
+                translations:
+                  type: array
+                  description: List of name translations for different languages
+                  items:
+                    type: object
+                    required:
+                    - lang_id
+                    - name
+                    properties:
+                      lang_id:
+                        type: string
+                        format: uuid
+                        description: UUID of the target language
+                      name:
+                        type: string
+                        description: Translated name of the lender
+                        minLength: 1
+                        maxLength: 255
+            example:
+              name: "Emirates NBD Bank Updated"
+              logo_asset_url: "https://cdn.example.com/logos/emirates-nbd-new.png"
+              translations:
+              - lang_id: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                name: "بنك الإمارات دبي الوطني المحدث"
+      responses:
+        '200':
+          description: Lender updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender updated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    $ref: '#/components/schemas/Lender'
+                required: [ meta, data ]
+        '400':
+          description: Bad request - invalid or missing lender ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Lender not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - lender with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+      - Admin API For Lenders
+      summary: Delete a lender
+      description: Soft delete a lender (marks as deleted without removing from database). This also soft deletes all associated translations.
+      security:
+      - Authorization: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: The unique identifier of the lender to delete
+        example: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Lender deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender deleted successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender deleted successfully"
+                    required: [ message ]
+                required: [ meta, data ]
+              example:
+                meta:
+                  message: "Lender deleted successfully"
+                  success: true
+                  status: 200
+                data:
+                  message: "Lender deleted successfully"
+        '400':
+          description: Bad request - invalid or missing lender ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Lender not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    Lender:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the lender
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+          description: Primary name of the lender
+          example: "Emirates NBD Bank"
+        logo_asset_url:
+          type: string
+          nullable: true
+          description: URL to the lender's logo image
+          example: "https://cdn.example.com/logos/emirates-nbd.png"
+        translations:
+          type: array
+          description: List of translations for different languages (filtered by requested locale if specified)
+          items:
+            $ref: '#/components/schemas/LenderTranslation'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the lender was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the lender was last updated
+          example: "2024-01-16T14:45:00.000Z"
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the lender was deleted (soft delete)
+          example: null
+      required:
+      - id
+      - name
+      - logo_asset_url
+      - translations
+      - created_at
+      - updated_at
+      - deleted_at
+
+    LenderTranslation:
+      type: object
+      description: Translation of lender information for a specific language
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the translation
+          example: "660e8400-e29b-41d4-a716-446655440001"
+        lender_id:
+          type: string
+          format: uuid
+          description: ID of the associated lender
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        lang_id:
+          type: string
+          format: uuid
+          description: ID of the associated language
+          example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+        name:
+          type: string
+          description: Translated name of the lender
+          example: "بنك الإمارات دبي الوطني"
+        language:
+          $ref: '#/components/schemas/Language'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the translation was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was last updated
+          example: null
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was deleted
+          example: null
+      required:
+      - id
+      - lender_id
+      - lang_id
+      - name
+      - language
+      - created_at
+      - updated_at
+      - deleted_at
+
+    Language:
+      type: object
+      description: Language information for translations
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the language
+          example: "663c8113-8548-4b60-b906-8a2e08277441"
+        name:
+          type: string
+          description: Full name of the language
+          example: "English"
+        code:
+          type: string
+          description: ISO language code
+          example: "en"
+        is_active:
+          type: boolean
+          description: Whether the language is currently active
+          example: true
+      required:
+      - id
+      - name
+      - code
+      - is_active
+
+    PaginationInfo:
+      type: object
+      description: Pagination metadata for paginated responses
+      properties:
+        total:
+          type: integer
+          format: int32
+          description: Total number of records
+          example: 25
+          minimum: 0
+        page:
+          type: integer
+          format: int32
+          description: Current page number
+          example: 1
+          minimum: 1
+        limit:
+          type: integer
+          format: int32
+          description: Number of items per page
+          example: 10
+          minimum: 1
+          maximum: 100
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages
+          example: 3
+          minimum: 0
+      required:
+      - total
+      - page
+      - limit
+      - totalPages

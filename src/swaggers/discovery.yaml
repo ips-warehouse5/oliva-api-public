@@ -1,0 +1,209 @@
+openapi: 3.0.3
+info:
+  title: Discovery API
+  version: 1.0.0
+  description: >
+    Discovery service API for personalized property recommendations, affordability tools,
+    search, reasons, events, and history.
+
+servers:
+  - url: https://api.example.com
+    description: Production
+  - url: http://localhost:3000
+    description: Local development
+
+tags:
+  - name: Discovery
+    description: APIs for discovery flows
+
+paths:
+  /v1/discover/for-you:
+    get:
+      tags: [Discovery]
+      summary: Get Top-3 personalized listings
+      description: Returns exactly 3 listings based on personalization and novelty rules.
+      parameters:
+        - in: query
+          name: locale
+          schema:
+            type: string
+            default: en
+          description: Locale for copy selection
+      responses:
+        "200":
+          description: Top-3 listings fetched successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  /v1/discover/affordability:
+    post:
+      tags: [Discovery]
+      summary: Get affordability listings
+      description: Returns listings within user affordability range.
+      parameters:
+        - in: query
+          name: locale
+          schema:
+            type: string
+            default: en
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AffordabilityRequest"
+      responses:
+        "200":
+          description: Affordability listings fetched successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  /v1/discover/search:
+    get:
+      tags: [Discovery]
+      summary: Search listings
+      description: General filtered catalog for discovery UI.
+      parameters:
+        - in: query
+          name: locale
+          schema: { type: string, default: en }
+        - in: query
+          name: market
+          schema: { type: string }
+        - in: query
+          name: price_min
+          schema: { type: number }
+        - in: query
+          name: price_max
+          schema: { type: number }
+        - in: query
+          name: yield_min
+          schema: { type: number }
+        - in: query
+          name: typology
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        "200":
+          description: Search results fetched successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  /v1/discover/reasons/{listingId}:
+    get:
+      tags: [Discovery]
+      summary: Get reasons for recommendation
+      description: Returns human-readable explanation for why a listing was recommended.
+      parameters:
+        - in: path
+          name: listingId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: locale
+          schema: { type: string, default: en }
+      responses:
+        "200":
+          description: Reasons fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reasons:
+                    type: array
+                    items:
+                      type: string
+
+  /v1/discover/events:
+    post:
+      tags: [Discovery]
+      summary: Log a discovery event
+      description: Capture user events like viewed, shortlisted, dismissed, clicked_contact.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Event"
+      responses:
+        "201":
+          description: Event logged successfully
+
+  /v1/discover/history:
+    get:
+      tags: [Discovery]
+      summary: Get discovery history
+      description: Returns last recommendations served to enforce novelty and for debug.
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: History fetched successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryEntry"
+
+components:
+  schemas:
+    Listing:
+      type: object
+      properties:
+        id: { type: string }
+        project_name: { type: string }
+        market: { type: string, example: "Dubai" }
+        price: { type: number }
+        expected_yield_pct: { type: number }
+        tags:
+          type: array
+          items: { type: string }
+
+    AffordabilityRequest:
+      type: object
+      required: [budget_min, budget_max]
+      properties:
+        budget_min: { type: number, example: 1200000 }
+        budget_max: { type: number, example: 1800000 }
+        monthly_limit: { type: number, example: 8000 }
+        ltv_cap: { type: number, example: 1000 }
+        markets:
+          type: array
+          items: { type: string, example: "Dubai" }
+
+    Event:
+      type: object
+      required: [type, listing_id]
+      properties:
+        type:
+          type: string
+          enum: [viewed, shortlisted, dismissed, clicked_contact]
+        listing_id:
+          type: string
+
+    HistoryEntry:
+      type: object
+      properties:
+        listing_id: { type: string }
+        served_at: { type: string, format: date-time }

@@ -1,0 +1,2474 @@
+# openapi: 3.0.0
+
+# tags:
+#   - name: Calculator
+#     description: Mortgage calculation endpoints
+#   - name: Financing Types
+#     description: Available financing categories and types
+#   - name: Lenders
+#     description: Lender and product information
+#   - name: Locations
+#     description: Location-based fee rules
+
+# paths:
+#   /v1/calculator/estimate:
+#     post:
+#       tags:
+#         - Calculator
+#       summary: Get mortgage estimates with recommendations
+#       description: |
+#         Main calculation endpoint that returns comprehensive mortgage analysis including:
+#         - Multiple lender recommendations
+#         - Cash-at-close breakdown
+#         - Debt snapshot
+#         - Lifetime cost analysis
+#       requestBody:
+#         required: true
+#         content:
+#           application/json:
+#             schema:
+#               type: object
+#               required:
+#                 - purchase_price
+#                 - down_payment
+#               properties:
+#                 purchase_price:
+#                   type: number
+#                   description: Property purchase price
+#                   example: 1200000
+#                 down_payment:
+#                   type: number
+#                   description: Down payment amount
+#                   example: 400000
+#                 location_code:
+#                   type: string
+#                   description: Location code for fee calculations
+#                   enum: [dubai, abu_dhabi, sharjah]
+#                   default: dubai
+#                   example: dubai
+#                 user_id:
+#                   type: string
+#                   format: uuid
+#                   description: User ID for saving calculation history
+#                   example: 663c8113-8548-4b60-b906-8a2e08277441
+#                 language:
+#                   type: string
+#                   description: Language code for localized content
+#                   default: en
+#                   example: en
+#                 employment_status:
+#                   type: string
+#                   description: Employment status code
+#                   example: EMPLOYED
+#                 monthly_income:
+#                   type: number
+#                   description: Monthly income
+#                   example: 50000
+#                 financing_required:
+#                   type: number
+#                   description: Total financing amount needed
+#                   example: 800000
+#                 investment_available:
+#                   type: number
+#                   description: Available investment amount
+#                   example: 400000
+#                 repayment_period:
+#                   type: integer
+#                   description: Desired repayment period in years
+#                   default: 20
+#                   example: 20
+#                 financing_category_id:
+#                   type: string
+#                   format: uuid
+#                   description: Specific financing category ID
+#                   example: a3bf04a7-d4f9-46cf-a032-8956ff9419a8
+#       responses:
+#         "200":
+#           description: Calculation completed successfully
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   success:
+#                     type: boolean
+#                     example: true
+#                   data:
+#                     type: object
+#                     properties:
+#                       session_id:
+#                         type: string
+#                         format: uuid
+#                         example: 663c8113-8548-4b60-b906-8a2e08277441
+#                       input_params:
+#                         $ref: "#/components/schemas/CalculationInput"
+#                       summary:
+#                         $ref: "#/components/schemas/CalculationSummary"
+#                       recommendations:
+#                         type: array
+#                         items:
+#                           $ref: "#/components/schemas/ProductRecommendation"
+#         "400":
+#           $ref: "#/components/responses/BadRequest"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/calculator/compare:
+#     post:
+#       tags:
+#         - Calculator
+#       summary: Compare multiple mortgage products
+#       description: |
+#         Enhanced comparison with side-by-side analysis of:
+#         - Cash-at-close
+#         - Debt snapshot
+#         - Lifetime cost
+#       requestBody:
+#         required: true
+#         content:
+#           application/json:
+#             schema:
+#               type: object
+#               required:
+#                 - product_ids
+#                 - calculation_params
+#               properties:
+#                 product_ids:
+#                   type: array
+#                   minItems: 2
+#                   items:
+#                     type: string
+#                     format: uuid
+#                   example:
+#                     - 663c8113-8548-4b60-b906-8a2e08277441
+#                     - a3bf04a7-d4f9-46cf-a032-8956ff9419a8
+#                 calculation_params:
+#                   $ref: "#/components/schemas/CalculationInput"
+#       responses:
+#         "200":
+#           description: Comparison completed successfully
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   success:
+#                     type: boolean
+#                     example: true
+#                   data:
+#                     type: object
+#                     properties:
+#                       session_id:
+#                         type: string
+#                         format: uuid
+#                       input_params:
+#                         $ref: "#/components/schemas/CalculationInput"
+#                       comparison_summary:
+#                         $ref: "#/components/schemas/ComparisonSummary"
+#                       comparison_table:
+#                         $ref: "#/components/schemas/ComparisonTable"
+#         "400":
+#           $ref: "#/components/responses/BadRequest"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/calculator/cash-at-close/{product_id}:
+#     post:
+#       tags:
+#         - Calculator
+#       summary: Get cash-at-close breakdown
+#       description: Detailed breakdown of upfront costs for a specific product
+#       parameters:
+#         - name: product_id
+#           in: path
+#           required: true
+#           schema:
+#             type: string
+#             format: uuid
+#           example: 663c8113-8548-4b60-b906-8a2e08277441
+#       requestBody:
+#         required: true
+#         content:
+#           application/json:
+#             schema:
+#               $ref: "#/components/schemas/CalculationInput"
+#       responses:
+#         "200":
+#           description: Cash-at-close breakdown retrieved
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   success:
+#                     type: boolean
+#                     example: true
+#                   data:
+#                     type: object
+#                     properties:
+#                       product_id:
+#                         type: string
+#                         format: uuid
+#                       product_name:
+#                         type: string
+#                         example: HSBC Fixed Residential Mortgage
+#                       input_params:
+#                         $ref: "#/components/schemas/CalculationInput"
+#                       cash_at_close:
+#                         $ref: "#/components/schemas/CashAtClose"
+#                       loan_details:
+#                         type: object
+#                         properties:
+#                           loan_amount:
+#                             type: number
+#                             example: 800000
+#                           interest_rate:
+#                             type: number
+#                             example: 3.95
+#                           monthly_payment:
+#                             type: number
+#                             example: 4980
+#         "404":
+#           $ref: "#/components/responses/NotFound"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/calculator/debt-snapshot/{product_id}:
+#     post:
+#       tags:
+#         - Calculator
+#       summary: Get debt snapshot
+#       description: Monthly payment breakdown and amortization details
+#       parameters:
+#         - name: product_id
+#           in: path
+#           required: true
+#           schema:
+#             type: string
+#             format: uuid
+#       requestBody:
+#         required: true
+#         content:
+#           application/json:
+#             schema:
+#               $ref: "#/components/schemas/CalculationInput"
+#       responses:
+#         "200":
+#           description: Debt snapshot retrieved
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   success:
+#                     type: boolean
+#                   data:
+#                     type: object
+#                     properties:
+#                       product_id:
+#                         type: string
+#                         format: uuid
+#                       product_name:
+#                         type: string
+#                       input_params:
+#                         $ref: "#/components/schemas/CalculationInput"
+#                       debt_snapshot:
+#                         $ref: "#/components/schemas/DebtSnapshot"
+#                       payment_breakdown:
+#                         type: object
+#                         properties:
+#                           principal_portion:
+#                             type: number
+#                             example: 1647
+#                           interest_portion:
+#                             type: number
+#                             example: 3333
+#                           total_monthly:
+#                             type: number
+#                             example: 4980
+#         "404":
+#           $ref: "#/components/responses/NotFound"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/calculator/lifetime-cost/{product_id}:
+#     post:
+#       tags:
+#         - Calculator
+#       summary: Get lifetime cost analysis
+#       description: Total cost over the life of the mortgage
+#       parameters:
+#         - name: product_id
+#           in: path
+#           required: true
+#           schema:
+#             type: string
+#             format: uuid
+#       requestBody:
+#         required: true
+#         content:
+#           application/json:
+#             schema:
+#               $ref: "#/components/schemas/CalculationInput"
+#       responses:
+#         "200":
+#           description: Lifetime cost retrieved
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   success:
+#                     type: boolean
+#                   data:
+#                     type: object
+#                     properties:
+#                       product_id:
+#                         type: string
+#                         format: uuid
+#                       product_name:
+#                         type: string
+#                       input_params:
+#                         $ref: "#/components/schemas/CalculationInput"
+#                       lifetime_cost:
+#                         $ref: "#/components/schemas/LifetimeCost"
+#                       cost_breakdown:
+#                         type: object
+#                         properties:
+#                           initial_property_cost:
+#                             type: number
+#                           total_interest_paid:
+#                             type: number
+#                           total_fees_paid:
+#                             type: number
+#                           final_total:
+#                             type: number
+#                       yearly_averages:
+#                         type: object
+#                         properties:
+#                           interest_per_year:
+#                             type: number
+#                           total_cost_per_year:
+#                             type: number
+#         "404":
+#           $ref: "#/components/responses/NotFound"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/calculator/scenario-analysis:
+#     post:
+#       tags:
+#         - Calculator
+#       summary: Compare different down payment scenarios
+#       description: Analyze how different down payments affect costs
+#       requestBody:
+#         required: true
+#         content:
+#           application/json:
+#             schema:
+#               type: object
+#               required:
+#                 - product_id
+#                 - purchase_price
+#                 - down_payment_scenarios
+#               properties:
+#                 product_id:
+#                   type: string
+#                   format: uuid
+#                 purchase_price:
+#                   type: number
+#                   example: 1200000
+#                 down_payment_scenarios:
+#                   type: array
+#                   minItems: 2
+#                   items:
+#                     type: number
+#                   example: [100000, 150000, 200000]
+#                 location_code:
+#                   type: string
+#                   default: dubai
+#       responses:
+#         "200":
+#           description: Scenario analysis completed
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   success:
+#                     type: boolean
+#                   data:
+#                     type: object
+#                     properties:
+#                       product_id:
+#                         type: string
+#                         format: uuid
+#                       purchase_price:
+#                         type: number
+#                       location_code:
+#                         type: string
+#                       scenarios:
+#                         type: array
+#                         items:
+#                           $ref: "#/components/schemas/Scenario"
+#                       comparison:
+#                         type: object
+#                         properties:
+#                           cash_required_range:
+#                             type: array
+#                             items:
+#                               type: number
+#                           monthly_payment_range:
+#                             type: array
+#                             items:
+#                               type: number
+#                           lifetime_cost_range:
+#                             type: array
+#                             items:
+#                               type: number
+#         "400":
+#           $ref: "#/components/responses/BadRequest"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/financing-types:
+#     get:
+#       tags:
+#         - Financing Types
+#       summary: Get available financing types
+#       description: Retrieve all financing categories and types with translations
+#       parameters:
+#         - name: language
+#           in: query
+#           schema:
+#             type: string
+#             default: en
+#           example: en
+#         - name: is_active
+#           in: query
+#           schema:
+#             type: boolean
+#           description: Filter by active status
+#       responses:
+#         "200":
+#           description: Financing types retrieved successfully
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   meta:
+#                     $ref: "#/components/schemas/MetaResponse"
+#                   data:
+#                     type: array
+#                     items:
+#                       $ref: "#/components/schemas/FinancingCategory"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/financing-types/{category_id}/types:
+#     get:
+#       tags:
+#         - Financing Types
+#       summary: Get financing types by category
+#       parameters:
+#         - name: category_id
+#           in: path
+#           required: true
+#           schema:
+#             type: string
+#             format: uuid
+#         - name: language
+#           in: query
+#           schema:
+#             type: string
+#             default: en
+#       responses:
+#         "200":
+#           description: Financing types retrieved
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   meta:
+#                     $ref: "#/components/schemas/MetaResponse"
+#                   data:
+#                     type: array
+#                     items:
+#                       $ref: "#/components/schemas/FinancingType"
+#         "404":
+#           $ref: "#/components/responses/NotFound"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/lenders:
+#     get:
+#       tags:
+#         - Lenders
+#       summary: Get all lenders
+#       parameters:
+#         - name: language
+#           in: query
+#           schema:
+#             type: string
+#             default: en
+#         - name: is_active
+#           in: query
+#           schema:
+#             type: boolean
+#       responses:
+#         "200":
+#           description: Lenders retrieved successfully
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   meta:
+#                     $ref: "#/components/schemas/MetaResponse"
+#                   data:
+#                     type: array
+#                     items:
+#                       $ref: "#/components/schemas/Lender"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/lenders/{lender_id}/products:
+#     get:
+#       tags:
+#         - Lenders
+#       summary: Get products by lender
+#       parameters:
+#         - name: lender_id
+#           in: path
+#           required: true
+#           schema:
+#             type: string
+#             format: uuid
+#         - name: language
+#           in: query
+#           schema:
+#             type: string
+#             default: en
+#         - name: financing_category_id
+#           in: query
+#           schema:
+#             type: string
+#             format: uuid
+#           description: Filter by financing category
+#       responses:
+#         "200":
+#           description: Lender products retrieved
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   meta:
+#                     $ref: "#/components/schemas/MetaResponse"
+#                   data:
+#                     type: array
+#                     items:
+#                       $ref: "#/components/schemas/LenderProduct"
+#         "404":
+#           $ref: "#/components/responses/NotFound"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/locations:
+#     get:
+#       tags:
+#         - Locations
+#       summary: Get available locations
+#       description: Retrieve list of locations with fee rules
+#       responses:
+#         "200":
+#           description: Locations retrieved successfully
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   meta:
+#                     $ref: "#/components/schemas/MetaResponse"
+#                   data:
+#                     type: array
+#                     items:
+#                       type: object
+#                       properties:
+#                         code:
+#                           type: string
+#                           example: dubai
+#                         name:
+#                           type: string
+#                           example: Dubai
+#                         country:
+#                           type: string
+#                           example: UAE
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/countries:
+#     get:
+#       tags:
+#         - Locations
+#       summary: Get available countries
+#       responses:
+#         "200":
+#           description: Countries retrieved successfully
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   meta:
+#                     $ref: "#/components/schemas/MetaResponse"
+#                   data:
+#                     type: array
+#                     items:
+#                       $ref: "#/components/schemas/Country"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+#   /v1/countries/{country_id}/cities:
+#     get:
+#       tags:
+#         - Locations
+#       summary: Get cities by country
+#       parameters:
+#         - name: country_id
+#           in: path
+#           required: true
+#           schema:
+#             type: string
+#             format: uuid
+#       responses:
+#         "200":
+#           description: Cities retrieved successfully
+#           content:
+#             application/json:
+#               schema:
+#                 type: object
+#                 properties:
+#                   meta:
+#                     $ref: "#/components/schemas/MetaResponse"
+#                   data:
+#                     type: array
+#                     items:
+#                       $ref: "#/components/schemas/City"
+#         "404":
+#           $ref: "#/components/responses/NotFound"
+#         "500":
+#           $ref: "#/components/responses/InternalError"
+
+# components:
+#   schemas:
+#     CalculationInput:
+#       type: object
+#       required:
+#         - purchase_price
+#         - down_payment
+#       properties:
+#         purchase_price:
+#           type: number
+#           example: 1200000
+#         down_payment:
+#           type: number
+#           example: 400000
+#         location_code:
+#           type: string
+#           example: dubai
+#         user_id:
+#           type: string
+#           format: uuid
+#         language:
+#           type: string
+#           example: en
+#         employment_status:
+#           type: string
+#         monthly_income:
+#           type: number
+#         financing_required:
+#           type: number
+#         investment_available:
+#           type: number
+#         repayment_period:
+#           type: integer
+#         financing_category_id:
+#           type: string
+#           format: uuid
+
+#     CalculationSummary:
+#       type: object
+#       properties:
+#         total_recommendations:
+#           type: integer
+#           example: 4
+#         best_interest_rate:
+#           type: number
+#           example: 3.95
+#         lowest_monthly_payment:
+#           type: number
+#           example: 4980
+#         lowest_cash_required:
+#           type: number
+#           example: 480000
+#         lowest_lifetime_cost:
+#           type: number
+#           example: 1680000
+#         potential_savings:
+#           type: object
+#           properties:
+#             monthly_payment:
+#               type: number
+#               example: 500
+#             cash_required:
+#               type: number
+#               example: 30000
+#             lifetime_cost:
+#               type: number
+#               example: 120000
+
+#     ProductRecommendation:
+#       type: object
+#       properties:
+#         id:
+#           type: string
+#           format: uuid
+#         lender_name:
+#           type: string
+#           example: HSBC
+#         product_title:
+#           type: string
+#           example: Fixed Residential Mortgage
+#         interest_rate:
+#           type: number
+#           example: 3.95
+#         monthly_payment:
+#           type: number
+#           example: 4980
+#         loan_amount:
+#           type: number
+#           example: 800000
+#         cash_at_close:
+#           $ref: "#/components/schemas/CashAtClose"
+#         debt_snapshot:
+#           $ref: "#/components/schemas/DebtSnapshot"
+#         lifetime_cost:
+#           $ref: "#/components/schemas/LifetimeCost"
+
+#     CashAtClose:
+#       type: object
+#       properties:
+#         down_payment:
+#           type: number
+#           example: 240000
+#         purchase_cost:
+#           type: number
+#           example: 240000
+#         total_cash_required_day_one:
+#           type: number
+#           example: 480000
+#         breakdown_details:
+#           type: object
+#           properties:
+#             transfer_stamp_duty:
+#               type: number
+#               example: 2500
+#             registry_recording:
+#               type: number
+#               example: 1000000
+#             bank_loan_origination:
+#               type: number
+#               example: 124000
+#             bank_appraisal_fee:
+#               type: number
+#               example: 124000
+#             bank_mortgage_registration:
+#               type: number
+#               example: 124000
+#             oliva_fee:
+#               type: number
+#               example: 240000
+
+#     DebtSnapshot:
+#       type: object
+#       properties:
+#         loan_amount:
+#           type: number
+#           example: 124000
+#         nominal_rate:
+#           type: number
+#           example: 3.75
+#         amortisation_profile:
+#           type: integer
+#           example: 4
+#           description: Years
+#         monthly_payment:
+#           type: number
+#           example: 44980
+#         total_interest_over_term:
+#           type: number
+#           example: 60000
+
+#     LifetimeCost:
+#       type: object
+#       properties:
+#         purchase_price:
+#           type: number
+#           example: 240000
+#         total_purchase_cost:
+#           type: number
+#           example: 240000
+#         amortisation_profile:
+#           type: integer
+#           example: 4
+#         total_interest:
+#           type: number
+#           example: 60000
+#         grand_total_paid:
+#           type: number
+#           example: 480000
+#         interest_percentage_of_total:
+#           type: number
+#           example: 6
+#           description: Percentage
+
+#     ComparisonSummary:
+#       type: object
+#       properties:
+#         products_compared:
+#           type: integer
+#           example: 2
+#         best_cash_at_close:
+#           type: object
+#           properties:
+#             product_id:
+#               type: string
+#               format: uuid
+#             amount:
+#               type: number
+#         best_monthly_payment:
+#           type: object
+#           properties:
+#             product_id:
+#               type: string
+#               format: uuid
+#             amount:
+#               type: number
+#         best_lifetime_cost:
+#           type: object
+#           properties:
+#             product_id:
+#               type: string
+#               format: uuid
+#             amount:
+#               type: number
+
+#     ComparisonTable:
+#       type: object
+#       properties:
+#         products:
+#           type: array
+#           items:
+#             type: object
+#             properties:
+#               id:
+#                 type: string
+#                 format: uuid
+#               lender_name:
+#                 type: string
+#               product_title:
+#                 type: string
+#               interest_rate:
+#                 type: number
+#         cash_at_close:
+#           type: object
+#           additionalProperties:
+#             type: array
+#             items:
+#               type: number
+#         debt_snapshot:
+#           type: object
+#           additionalProperties:
+#             type: array
+#             items:
+#               type: number
+#         lifetime_shot:
+#           type: object
+#           additionalProperties:
+#             type: array
+#             items:
+#               type: number
+
+#     Scenario:
+#       type: object
+#       properties:
+#         down_payment:
+#           type: number
+#         down_payment_percentage:
+#           type: integer
+#         cash_at_close:
+#           $ref: "#/components/schemas/CashAtClose"
+#         debt_snapshot:
+#           $ref: "#/components/schemas/DebtSnapshot"
+#         lifetime_cost:
+#           $ref: "#/components/schemas/LifetimeCost"
+
+#     FinancingCategory:
+#       type: object
+#       properties:
+#         id:
+#           type: string
+#           format: uuid
+#         slug:
+#           type: string
+#           example: residential-mortgage
+#         title:
+#           type: string
+#           example: Residential Mortgage
+#         is_active:
+#           type: boolean
+#         financing_types:
+#           type: array
+#           items:
+#             $ref: "#/components/schemas/FinancingType"
+
+#     FinancingType:
+#       type: object
+#       properties:
+#         id:
+#           type: string
+#           format: uuid
+#         slug:
+#           type: string
+#           example: fixed-residential
+#         title:
+#           type: string
+#           example: Fixed Residential mortgage
+#         description:
+#           type: string
+#           example: Personal homes & small investments
+#         is_active:
+#           type: boolean
+#         features:
+#           type: array
+#           items:
+#             type: object
+#             properties:
+#               id:
+#                 type: string
+#                 format: uuid
+#               feature_text:
+#                 type: string
+#               sort_order:
+#                 type: integer
+
+#     Lender:
+#       type: object
+#       properties:
+#         id:
+#           type: string
+#           format: uuid
+#         name:
+#           type: string
+#           example: HSBC
+#         logo_asset_url:
+#           type: string
+#           format: uri
+#         translations:
+#           type: array
+#           items:
+#             type: object
+#             properties:
+#               lang_id:
+#                 type: string
+#                 format: uuid
+#               name:
+#                 type: string
+
+#     LenderProduct:
+#       type: object
+#       properties:
+#         id:
+#           type: string
+#           format: uuid
+#         lender_id:
+#           type: string
+#           format: uuid
+#         financing_category_id:
+#           type: string
+#           format: uuid
+#         product_code:
+#           type: string
+#         term_months:
+#           type: integer
+#           example: 240
+#         rate_type:
+#           type: string
+#           enum: [fixed, variable, mixed]
+#         headline_range_min_pct:
+#           type: number
+#           example: 3.95
+#         headline_range_max_pct:
+#           type: number
+#           example: 5.00
+#         min_downpayment_pct:
+#           type: number
+#           example: 20
+#         max_ltv_pct:
+#           type: number
+#           example: 80
+#         is_active:
+#           type: boolean
+#         translations:
+#           type: array
+#           items:
+#             type: object
+#             properties:
+#               lang_id:
+#                 type: string
+#                 format: uuid
+#               marketing_title:
+#                 type: string
+#               marketing_bullets:
+#                 type: array
+#                 items:
+#                   type: string
+
+#     Country:
+#       type: object
+#       properties:
+#         id:
+#           type: string
+#           format: uuid
+#         name:
+#           type: string
+#           example: United Arab Emirates
+#         iso_code:
+#           type: string
+#           example: AE
+#         flag_url:
+#           type: string
+#           format: uri
+#         is_active:
+#           type: boolean
+
+#     City:
+#       type: object
+#       properties:
+#         id:
+#           type: string
+#           format: uuid
+#         country_id:
+#           type: string
+#           format: uuid
+#         name:
+#           type: string
+#           example: Dubai
+#         is_active:
+#           type: boolean
+
+#     MetaResponse:
+#       type: object
+#       properties:
+#         message:
+#           type: string
+#         success:
+#           type: boolean
+#         status:
+#           type: integer
+
+#     ErrorResponse:
+#       type: object
+#       properties:
+#         meta:
+#           type: object
+#           properties:
+#             message:
+#               type: string
+#             success:
+#               type: boolean
+#               example: false
+#             status:
+#               type: integer
+#         error:
+#           type: object
+#           properties:
+#             code:
+#               type: string
+#             details:
+#               type: string
+
+#   responses:
+#     BadRequest:
+#       description: Bad request
+#       content:
+#         application/json:
+#           schema:
+#             $ref: "#/components/schemas/ErrorResponse"
+#           example:
+#             meta:
+#               message: Invalid request parameters
+#               success: false
+#               status: 400
+#             error:
+#               code: INVALID_INPUT
+#               details: purchase_price and down_payment are required
+
+#     NotFound:
+#       description: Resource not found
+#       content:
+#         application/json:
+#           schema:
+#             $ref: "#/components/schemas/ErrorResponse"
+#           example:
+#             meta:
+#               message: Resource not found
+#               success: false
+#               status: 404
+#             error:
+#               code: NOT_FOUND
+#               details: Product not found or inactive
+
+#     InternalError:
+#       description: Internal server error
+#       content:
+#         application/json:
+#           schema:
+#             $ref: "#/components/schemas/ErrorResponse"
+#           example:
+#             meta:
+#               message: Internal server error
+#               success: false
+#               status: 500
+#             error:
+#               code: INTERNAL_ERROR
+#               details: An unexpected error occurred
+
+#   securitySchemes:
+#     BearerAuth:
+#       type: http
+#       scheme: bearer
+#       bearerFormat: JWT
+#       description: JWT token for authenticated requests
+
+# security:
+#   - BearerAuth: []
+
+paths:
+  /v1/calculator/estimate:
+    post:
+      tags:
+        - Calculator
+      summary: Get mortgage estimates with recommendations
+      description: |
+        Main calculation endpoint that returns comprehensive mortgage analysis including:
+        - Multiple lender recommendations
+        - Cash-at-close breakdown
+        - Debt snapshot
+        - Lifetime cost analysis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - purchase_price
+                - down_payment
+              properties:
+                purchase_price:
+                  type: number
+                  description: Property purchase price
+                  example: 1200000
+                down_payment:
+                  type: number
+                  description: Down payment amount
+                  example: 400000
+                city_id:
+                  type: string
+                  description: Location code for fee calculations
+                  enum: [dubai, abu_dhabi, sharjah]
+                  default: dubai
+                  example: dubai
+                user_id:
+                  type: string
+                  format: uuid
+                  description: User ID for saving calculation history
+                  example: 663c8113-8548-4b60-b906-8a2e08277441
+                language:
+                  type: string
+                  description: Language code for localized content
+                  default: en
+                  example: en
+                employment_status:
+                  type: string
+                  description: Employment status code
+                  example: EMPLOYED
+                monthly_income:
+                  type: number
+                  description: Monthly income
+                  example: 50000
+                financing_required:
+                  type: number
+                  description: Total financing amount needed
+                  example: 800000
+                investment_available:
+                  type: number
+                  description: Available investment amount
+                  example: 400000
+                repayment_period:
+                  type: integer
+                  description: Desired repayment period in years
+                  default: 20
+                  example: 20
+                financing_category_id:
+                  type: string
+                  format: uuid
+                  description: Specific financing category ID
+                  example: a3bf04a7-d4f9-46cf-a032-8956ff9419a8
+      responses:
+        "200":
+          description: Calculation completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      session_id:
+                        type: string
+                        format: uuid
+                        example: 663c8113-8548-4b60-b906-8a2e08277441
+                      input_params:
+                        $ref: "#/components/schemas/CalculationInput"
+                      summary:
+                        $ref: "#/components/schemas/CalculationSummary"
+                      recommendations:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ProductRecommendation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/calculator/compare:
+    post:
+      tags:
+        - Calculator
+      summary: Compare up to 5 mortgage products
+      description: |
+        Compare multiple products side-by-side. Returns complete details for each product.
+        Maximum 5 products, minimum 2 products.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - product_ids
+                - calculation_params
+              properties:
+                product_ids:
+                  type: array
+                  minItems: 2
+                  maxItems: 5
+                  items:
+                    type: string
+                    format: uuid
+                  example:
+                    - "663c8113-8548-4b60-b906-8a2e08277441"
+                    - "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                    - "b4cf15b8-e5g0-57dg-b143-9a67gg0520b9"
+                calculation_params:
+                  type: object
+                  required:
+                    - purchase_price
+                    - down_payment
+                    - financing_type_id
+                  properties:
+                    purchase_price:
+                      type: number
+                      example: 1200000
+                    down_payment:
+                      type: number
+                      example: 400000
+                    location_code:
+                      type: string
+                      default: dubai
+                      example: dubai
+                    financing_type_id:
+                      type: string
+                      format: uuid
+                      example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                    tenor_years:
+                      type: integer
+                      description: Desired loan term in years
+                      example: 20
+                    user_id:
+                      type: string
+                      format: uuid
+                    language:
+                      type: string
+                      default: en
+      responses:
+        "200":
+          description: Comparison completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      session_id:
+                        type: string
+                        format: uuid
+                      products_compared:
+                        type: integer
+                        example: 3
+                      input_params:
+                        $ref: "#/components/schemas/CalculationInput"
+                      products:
+                        type: array
+                        description: Array of complete product calculation objects
+                        items:
+                          $ref: "#/components/schemas/ProductRecommendation"
+              example:
+                success: true
+                data:
+                  session_id: "uuid-here"
+                  products_compared: 3
+                  input_params:
+                    purchase_price: 1200000
+                    down_payment: 400000
+                    location_code: "dubai"
+                    financing_type_id: "uuid-here"
+                    tenor_years: 20
+                  products:
+                    - id: "product-1-uuid"
+                      lender_name: "HSBC"
+                      product_title: "Fixed Residential Mortgage"
+                      interest_rate: 3.95
+                      monthly_payment: 4780
+                      required_day_one: 480000
+                      loan_amount: 800000
+                      tenor_months: 240
+                      fee_breakdown:
+                        "Transfer / Stamp duty": 2500
+                        "Registry / Recording": 10000
+                      total_fees: 87000
+                      cash_at_close:
+                        down_payment: 400000
+                        purchase_cost: 87000
+                        total_cash_required_day_one: 487000
+                        breakdown_details: {}
+                      debt_snapshot:
+                        loan_amount: 800000
+                        nominal_rate: 3.95
+                        amortisation_profile: 20
+                        monthly_payment: 4780
+                        total_interest_over_term: 347200
+                      lifetime_cost:
+                        purchase_price: 1200000
+                        total_purchase_cost: 1287000
+                        amortisation_profile: 20
+                        total_interest: 347200
+                        grand_total_paid: 1634200
+                        interest_percentage_of_total: 21.2
+                    - id: "product-2-uuid"
+                      lender_name: "Emirates NBD"
+                      product_title: "Fixed Residential Mortgage"
+                      interest_rate: 4.10
+                      monthly_payment: 4920
+                      required_day_one: 490000
+                      loan_amount: 800000
+                      tenor_months: 240
+                      fee_breakdown: {}
+                      total_fees: 90000
+                      cash_at_close: {}
+                      debt_snapshot: {}
+                      lifetime_cost: {}
+        "400":
+          description: Bad request - validation errors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                too_few_products:
+                  value:
+                    success: false
+                    error: "At least 2 product_ids are required for comparison"
+                too_many_products:
+                  value:
+                    success: false
+                    error: "Maximum 5 products allowed for comparison"
+                missing_params:
+                  value:
+                    success: false
+                    error: "calculation_params with financing_type_id is required"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v1/calculator/cash-at-close/{product_id}:
+    post:
+      tags:
+        - Calculator
+      summary: Get cash-at-close breakdown
+      description: Detailed breakdown of upfront costs for a specific product
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 663c8113-8548-4b60-b906-8a2e08277441
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - purchase_price
+                - down_payment
+                - financing_category_id
+              properties:
+                purchase_price:
+                  type: number
+                  example: 1200000
+                down_payment:
+                  type: number
+                  example: 400000
+                city_id:
+                  type: string
+                  default: dubai
+                  example: dubai
+                financing_category_id:
+                  type: string
+                  format: uuid
+                  example: a3bf04a7-d4f9-46cf-a032-8956ff9419a8
+      responses:
+        "200":
+          description: Cash-at-close breakdown retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      product_id:
+                        type: string
+                        format: uuid
+                      product_name:
+                        type: string
+                        example: HSBC Fixed Residential Mortgage
+                      input_params:
+                        $ref: "#/components/schemas/CalculationInput"
+                      cash_at_close:
+                        $ref: "#/components/schemas/CashAtClose"
+                      loan_details:
+                        type: object
+                        properties:
+                          loan_amount:
+                            type: number
+                            example: 800000
+                          interest_rate:
+                            type: number
+                            example: 3.95
+                          monthly_payment:
+                            type: number
+                            example: 4980
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/calculator/debt-snapshot/{product_id}:
+    post:
+      tags:
+        - Calculator
+      summary: Get debt snapshot
+      description: Monthly payment breakdown and amortization details
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 663c8113-8548-4b60-b906-8a2e08277441
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - purchase_price
+                - down_payment
+                - financing_category_id
+              properties:
+                purchase_price:
+                  type: number
+                  example: 1200000
+                down_payment:
+                  type: number
+                  example: 400000
+                city_id:
+                  type: string
+                  default: dubai
+                  example: dubai
+                financing_category_id:
+                  type: string
+                  format: uuid
+                  example: a3bf04a7-d4f9-46cf-a032-8956ff9419a8
+      responses:
+        "200":
+          description: Debt snapshot retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      product_id:
+                        type: string
+                        format: uuid
+                      product_name:
+                        type: string
+                      input_params:
+                        $ref: "#/components/schemas/CalculationInput"
+                      debt_snapshot:
+                        $ref: "#/components/schemas/DebtSnapshot"
+                      payment_breakdown:
+                        type: object
+                        properties:
+                          principal_portion:
+                            type: number
+                            example: 1647
+                          interest_portion:
+                            type: number
+                            example: 3333
+                          total_monthly:
+                            type: number
+                            example: 4980
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/calculator/lifetime-cost/{product_id}:
+    post:
+      tags:
+        - Calculator
+      summary: Get lifetime cost analysis
+      description: Total cost over the life of the mortgage
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 663c8113-8548-4b60-b906-8a2e08277441
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - purchase_price
+                - down_payment
+                - financing_category_id
+              properties:
+                purchase_price:
+                  type: number
+                  example: 1200000
+                down_payment:
+                  type: number
+                  example: 400000
+                city_id:
+                  type: string
+                  default: dubai
+                  example: dubai
+                financing_category_id:
+                  type: string
+                  format: uuid
+                  example: a3bf04a7-d4f9-46cf-a032-8956ff9419a8
+      responses:
+        "200":
+          description: Lifetime cost retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      product_id:
+                        type: string
+                        format: uuid
+                      product_name:
+                        type: string
+                      input_params:
+                        $ref: "#/components/schemas/CalculationInput"
+                      lifetime_cost:
+                        $ref: "#/components/schemas/LifetimeCost"
+                      cost_breakdown:
+                        type: object
+                        properties:
+                          initial_property_cost:
+                            type: number
+                          total_interest_paid:
+                            type: number
+                          total_fees_paid:
+                            type: number
+                          final_total:
+                            type: number
+                      yearly_averages:
+                        type: object
+                        properties:
+                          interest_per_year:
+                            type: number
+                          total_cost_per_year:
+                            type: number
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/calculator/scenario-analysis:
+    post:
+      tags:
+        - Calculator
+      summary: Compare different down payment scenarios
+      description: Analyze how different down payments affect costs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - product_id
+                - purchase_price
+                - down_payment_scenarios
+              properties:
+                product_id:
+                  type: string
+                  format: uuid
+                purchase_price:
+                  type: number
+                  example: 1200000
+                down_payment_scenarios:
+                  type: array
+                  minItems: 2
+                  items:
+                    type: number
+                  example: [100000, 150000, 200000]
+                city_id:
+                  type: string
+                  default: dubai
+      responses:
+        "200":
+          description: Scenario analysis completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      product_id:
+                        type: string
+                        format: uuid
+                      purchase_price:
+                        type: number
+                      city_id:
+                        type: string
+                      scenarios:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Scenario"
+                      comparison:
+                        type: object
+                        properties:
+                          cash_required_range:
+                            type: array
+                            items:
+                              type: number
+                          monthly_payment_range:
+                            type: array
+                            items:
+                              type: number
+                          lifetime_cost_range:
+                            type: array
+                            items:
+                              type: number
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/financing-types:
+    get:
+      tags:
+        - Financing Types
+      summary: Get available financing types
+      description: Retrieve all financing categories and types with translations
+      parameters:
+        - name: language
+          in: query
+          schema:
+            type: string
+            default: en
+          example: en
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+          description: Filter by active status
+      responses:
+        "200":
+          description: Financing types retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "#/components/schemas/MetaResponse"
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FinancingCategory"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/financing-types/{category_id}/types:
+    get:
+      tags:
+        - Financing Types
+      summary: Get financing types by category
+      parameters:
+        - name: category_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: language
+          in: query
+          schema:
+            type: string
+            default: en
+      responses:
+        "200":
+          description: Financing types retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "#/components/schemas/MetaResponse"
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FinancingType"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/lenders:
+    get:
+      tags:
+        - Lenders
+      summary: Get all lenders
+      parameters:
+        - name: language
+          in: query
+          schema:
+            type: string
+            default: en
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Lenders retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "#/components/schemas/MetaResponse"
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Lender"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/lenders/{lender_id}/products:
+    get:
+      tags:
+        - Lenders
+      summary: Get products by lender
+      parameters:
+        - name: lender_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: language
+          in: query
+          schema:
+            type: string
+            default: en
+        - name: financing_category_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by financing category
+      responses:
+        "200":
+          description: Lender products retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "#/components/schemas/MetaResponse"
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LenderProduct"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # /v1/locations:
+  #   get:
+  #     tags:
+  #       - Locations
+  #     summary: Get available locations
+  #     description: Retrieve list of locations with fee rules
+  #     responses:
+  #       "200":
+  #         description: Locations retrieved successfully
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #               properties:
+  #                 meta:
+  #                   $ref: "#/components/schemas/MetaResponse"
+  #                 data:
+  #                   type: array
+  #                   items:
+  #                     type: object
+  #                     properties:
+  #                       code:
+  #                         type: string
+  #                         example: dubai
+  #                       name:
+  #                         type: string
+  #                         example: Dubai
+  #                       country:
+  #                         type: string
+  #                         example: UAE
+  #       "500":
+  #         $ref: "#/components/responses/InternalError"
+
+  # /v1/countries:
+  #   get:
+  #     tags:
+  #       - Locations
+  #     summary: Get available countries
+  #     responses:
+  #       "200":
+  #         description: Countries retrieved successfully
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #               properties:
+  #                 meta:
+  #                   $ref: "#/components/schemas/MetaResponse"
+  #                 data:
+  #                   type: array
+  #                   items:
+  #                     $ref: "#/components/schemas/Country"
+  #       "500":
+  #         $ref: "#/components/responses/InternalError"
+
+  # /v1/countries/{country_id}/cities:
+  #   get:
+  #     tags:
+  #       - Locations
+  #     summary: Get cities by country
+  #     parameters:
+  #       - name: country_id
+  #         in: path
+  #         required: true
+  #         schema:
+  #           type: string
+  #           format: uuid
+  #     responses:
+  #       "200":
+  #         description: Cities retrieved successfully
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #               properties:
+  #                 meta:
+  #                   $ref: "#/components/schemas/MetaResponse"
+  #                 data:
+  #                   type: array
+  #                   items:
+  #                     $ref: "#/components/schemas/City"
+  #       "404":
+  #         $ref: "#/components/responses/NotFound"
+  #       "500":
+  #         $ref: "#/components/responses/InternalError"
+
+components:
+  schemas:
+    CalculationInput:
+      type: object
+      required:
+        - purchase_price
+        - down_payment
+      properties:
+        purchase_price:
+          type: number
+          example: 1200000
+        down_payment:
+          type: number
+          example: 400000
+        city_id:
+          type: string
+          example: dubai
+        user_id:
+          type: string
+          format: uuid
+        language:
+          type: string
+          example: en
+        employment_status:
+          type: string
+        monthly_income:
+          type: number
+        financing_required:
+          type: number
+        investment_available:
+          type: number
+        repayment_period:
+          type: integer
+        financing_category_id:
+          type: string
+          format: uuid
+
+    CalculationSummary:
+      type: object
+      properties:
+        total_recommendations:
+          type: integer
+          example: 4
+        best_interest_rate:
+          type: number
+          example: 3.95
+        lowest_monthly_payment:
+          type: number
+          example: 4980
+        lowest_cash_required:
+          type: number
+          example: 480000
+        lowest_lifetime_cost:
+          type: number
+          example: 1680000
+        potential_savings:
+          type: object
+          properties:
+            monthly_payment:
+              type: number
+              example: 500
+            cash_required:
+              type: number
+              example: 30000
+            lifetime_cost:
+              type: number
+              example: 120000
+
+    ProductRecommendation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lender_name:
+          type: string
+          example: HSBC
+        product_title:
+          type: string
+          example: Fixed Residential Mortgage
+        interest_rate:
+          type: number
+          example: 3.95
+        monthly_payment:
+          type: number
+          example: 4980
+        loan_amount:
+          type: number
+          example: 800000
+        cash_at_close:
+          $ref: "#/components/schemas/CashAtClose"
+        debt_snapshot:
+          $ref: "#/components/schemas/DebtSnapshot"
+        lifetime_cost:
+          $ref: "#/components/schemas/LifetimeCost"
+
+    CashAtClose:
+      type: object
+      properties:
+        down_payment:
+          type: number
+          example: 240000
+        purchase_cost:
+          type: number
+          example: 240000
+        total_cash_required_day_one:
+          type: number
+          example: 480000
+        breakdown_details:
+          type: object
+          properties:
+            transfer_stamp_duty:
+              type: number
+              example: 2500
+            registry_recording:
+              type: number
+              example: 1000000
+            bank_loan_origination:
+              type: number
+              example: 124000
+            bank_appraisal_fee:
+              type: number
+              example: 124000
+            bank_mortgage_registration:
+              type: number
+              example: 124000
+            oliva_fee:
+              type: number
+              example: 240000
+
+    DebtSnapshot:
+      type: object
+      properties:
+        loan_amount:
+          type: number
+          example: 124000
+        nominal_rate:
+          type: number
+          example: 3.75
+        amortisation_profile:
+          type: integer
+          example: 4
+          description: Years
+        monthly_payment:
+          type: number
+          example: 44980
+        total_interest_over_term:
+          type: number
+          example: 60000
+
+    LifetimeCost:
+      type: object
+      properties:
+        purchase_price:
+          type: number
+          example: 240000
+        total_purchase_cost:
+          type: number
+          example: 240000
+        amortisation_profile:
+          type: integer
+          example: 4
+        total_interest:
+          type: number
+          example: 60000
+        grand_total_paid:
+          type: number
+          example: 480000
+        interest_percentage_of_total:
+          type: number
+          example: 6
+          description: Percentage
+
+    ComparisonSummary:
+      type: object
+      properties:
+        products_compared:
+          type: integer
+          example: 2
+        best_cash_at_close:
+          type: object
+          properties:
+            product_id:
+              type: string
+              format: uuid
+            amount:
+              type: number
+        best_monthly_payment:
+          type: object
+          properties:
+            product_id:
+              type: string
+              format: uuid
+            amount:
+              type: number
+        best_lifetime_cost:
+          type: object
+          properties:
+            product_id:
+              type: string
+              format: uuid
+            amount:
+              type: number
+
+    ComparisonTable:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              lender_name:
+                type: string
+              product_title:
+                type: string
+              interest_rate:
+                type: number
+        cash_at_close:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: number
+        debt_snapshot:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: number
+        lifetime_shot:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: number
+
+    Scenario:
+      type: object
+      properties:
+        down_payment:
+          type: number
+        down_payment_percentage:
+          type: integer
+        cash_at_close:
+          $ref: "#/components/schemas/CashAtClose"
+        debt_snapshot:
+          $ref: "#/components/schemas/DebtSnapshot"
+        lifetime_cost:
+          $ref: "#/components/schemas/LifetimeCost"
+
+    FinancingCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          example: residential-mortgage
+        title:
+          type: string
+          example: Residential Mortgage
+        is_active:
+          type: boolean
+        financing_types:
+          type: array
+          items:
+            $ref: "#/components/schemas/FinancingType"
+
+    FinancingType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          example: fixed-residential
+        title:
+          type: string
+          example: Fixed Residential mortgage
+        description:
+          type: string
+          example: Personal homes & small investments
+        is_active:
+          type: boolean
+        features:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              feature_text:
+                type: string
+              sort_order:
+                type: integer
+
+    Lender:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: HSBC
+        logo_asset_url:
+          type: string
+          format: uri
+        translations:
+          type: array
+          items:
+            type: object
+            properties:
+              lang_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+
+    LenderProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lender_id:
+          type: string
+          format: uuid
+        financing_category_id:
+          type: string
+          format: uuid
+        product_code:
+          type: string
+        term_months:
+          type: integer
+          example: 240
+        rate_type:
+          type: string
+          enum: [fixed, variable, mixed]
+        headline_range_min_pct:
+          type: number
+          example: 3.95
+        headline_range_max_pct:
+          type: number
+          example: 5.00
+        min_downpayment_pct:
+          type: number
+          example: 20
+        max_ltv_pct:
+          type: number
+          example: 80
+        is_active:
+          type: boolean
+        translations:
+          type: array
+          items:
+            type: object
+            properties:
+              lang_id:
+                type: string
+                format: uuid
+              marketing_title:
+                type: string
+              marketing_bullets:
+                type: array
+                items:
+                  type: string
+
+    Country:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: United Arab Emirates
+        iso_code:
+          type: string
+          example: AE
+        flag_url:
+          type: string
+          format: uri
+        is_active:
+          type: boolean
+
+    City:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        country_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Dubai
+        is_active:
+          type: boolean
+
+    MetaResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        success:
+          type: boolean
+        status:
+          type: integer
+
+    ErrorResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+            success:
+              type: boolean
+              example: false
+            status:
+              type: integer
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            details:
+              type: string
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            meta:
+              message: Invalid request parameters
+              success: false
+              status: 400
+            error:
+              code: INVALID_INPUT
+              details: purchase_price and down_payment are required
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            meta:
+              message: Resource not found
+              success: false
+              status: 404
+            error:
+              code: NOT_FOUND
+              details: Product not found or inactive
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            meta:
+              message: Internal server error
+              success: false
+              status: 500
+            error:
+              code: INTERNAL_ERROR
+              details: An unexpected error occurred
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authenticated requests
+
+security:
+  - BearerAuth: []

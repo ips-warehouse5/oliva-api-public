@@ -1,0 +1,186 @@
+openapi: 3.0.0
+info:
+  title: Admin Resale Listing API
+  version: 1.0.0
+  description: Endpoints for managing Resale listings via admin panel
+
+tags:
+  - name: ResaleAdmin
+    description: Admin operations for Resale listings
+
+paths:
+  /v1/admin/resale/{id}/details:
+    put:
+      tags: [ResaleAdmin]
+      summary: Update core details of a resale listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResaleDetailsInput"
+      responses:
+        "200":
+          description: Resale details updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/resale/{id}/seo:
+    put:
+      tags: [ResaleAdmin]
+      summary: Update SEO metadata for a resale listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeoInput"
+      responses:
+        "200":
+          description: SEO updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/resale/{id}/media:
+    put:
+      tags: [ResaleAdmin]
+      summary: Update media assets for a resale listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaInput"
+      responses:
+        "200":
+          description: Media updated successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+  /v1/admin/resale/{id}/labels:
+    put:
+      tags: [ResaleAdmin]
+      summary: Override labels for a resale listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabelInput"
+      responses:
+        "200":
+          description: Labels overridden successfully
+        "400":
+          description: Invalid input
+        "500":
+          description: Server error
+
+components:
+  schemas:
+    ResaleDetailsInput:
+      type: object
+      properties:
+        country:
+          type: string
+        city:
+          type: string
+        district:
+          type: string
+        geo_point:
+          type: object
+          properties:
+            lat:
+              type: number
+            lng:
+              type: number
+        built_up_area:
+          type: number
+        beds:
+          type: integer
+        description:
+          type: string
+        value_proposition:
+          type: array
+          items:
+            type: string
+
+    SeoInput:
+      type: object
+      required: [slug, meta_title, meta_description, canonical_url]
+      properties:
+        slug:
+          type: string
+        meta_title:
+          type: string
+        meta_description:
+          type: string
+        canonical_url:
+          type: string
+          format: uri
+        schema_json_ld:
+          type: object
+
+    MediaInput:
+      type: object
+      properties:
+        photos:
+          type: array
+          items:
+            type: string
+            format: uri
+        video_links:
+          type: array
+          items:
+            type: string
+            format: uri
+        floorplans:
+          type: array
+          items:
+            type: string
+            format: uri
+        investment_memo:
+          type: string
+          format: uri
+
+    LabelInput:
+      type: object
+      required: [labels]
+      properties:
+        labels:
+          type: array
+          items:
+            type: string

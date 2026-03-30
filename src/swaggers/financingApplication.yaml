@@ -1,0 +1,451 @@
+paths:
+  /v1/financing/applications/init:
+    post:
+      summary: Initialize or get existing financing application
+      description: Creates a new financing application or retrieves an existing draft application for the pre-approval screen
+      tags:
+      - Financing Applications
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - lender_product_id
+              - financing_type_id
+              - employment_status_id
+              properties:
+                lender_product_id:
+                  type: string
+                  format: uuid
+                  description: ID of the lender product
+                  example: "123e4567-e89b-12d3-a456-426614174000"
+                financing_type_id:
+                  type: string
+                  format: uuid
+                  description: ID of the financing type
+                  example: "123e4567-e89b-12d3-a456-426614174001"
+                employment_status_id:
+                  type: string
+                  format: uuid
+                  description: ID of the employment status
+                  example: "123e4567-e89b-12d3-a456-426614174002"
+      responses:
+        "200":
+          description: Application initialized successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  message:
+                    type: string
+                    example: "Application initialized successfully"
+                  data:
+                    type: object
+                    properties:
+                      application_id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum: [ draft, submitted, under_review, approved, rejected ]
+                      lender:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          logo:
+                            type: string
+                      financing_type:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          code:
+                            type: string
+                      product:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          product_code:
+                            type: string
+                          rate_type:
+                            type: string
+                          min_rate:
+                            type: number
+                          max_rate:
+                            type: number
+                          min_tenor_years:
+                            type: integer
+                          max_tenor_years:
+                            type: integer
+                      documents:
+                        type: array
+                        items:
+                          type: object
+                      consent_credit_pull:
+                        type: boolean
+                      consent_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+        "400":
+          description: Bad request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Lender product not found
+
+  /v1/financing/applications/{applicationId}/documents:
+    post:
+      summary: Upload a document for a financing application
+      description: Upload a document file for a specific financing application
+      tags:
+      - Financing Applications
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: applicationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the financing application
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              - document_type_id
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The document file to upload
+                document_type_id:
+                  type: string
+                  format: uuid
+                  description: ID of the document type
+                document_requirement_id:
+                  type: string
+                  format: uuid
+                  description: ID of the document requirement (optional)
+      responses:
+        "201":
+          description: Document uploaded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  message:
+                    type: string
+                    example: "Document uploaded successfully"
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      application_id:
+                        type: string
+                        format: uuid
+                      document_type_id:
+                        type: string
+                        format: uuid
+                      file:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          original_filename:
+                            type: string
+                          mime_type:
+                            type: string
+                          size_bytes:
+                            type: integer
+                          uploaded_at:
+                            type: string
+                            format: date-time
+                      status:
+                        type: string
+                        enum: [ uploaded, verified, rejected ]
+        "400":
+          description: Bad request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Application not found
+
+    get:
+      summary: Get all documents for a financing application
+      description: Retrieve all uploaded documents for a specific financing application
+      tags:
+      - Financing Applications
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: applicationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the financing application
+      responses:
+        "200":
+          description: Documents retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  message:
+                    type: string
+                    example: "Documents retrieved successfully"
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        application_id:
+                          type: string
+                          format: uuid
+                        document_type:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            category:
+                              type: string
+                            name:
+                              type: string
+                        file:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            original_filename:
+                              type: string
+                            mime_type:
+                              type: string
+                            size_bytes:
+                              type: integer
+                        status:
+                          type: string
+                          enum: [ uploaded, verified, rejected ]
+                        uploaded_at:
+                          type: string
+                          format: date-time
+                        verified_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        rejection_reason:
+                          type: string
+                          nullable: true
+        "401":
+          description: Unauthorized
+        "404":
+          description: Application not found
+
+  /v1/financing/applications/{applicationId}/documents/{documentId}:
+    delete:
+      summary: Remove a document from a financing application
+      description: Delete a specific document from a financing application
+      tags:
+      - Financing Applications
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: applicationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the financing application
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the document to remove
+      responses:
+        "200":
+          description: Document removed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  message:
+                    type: string
+                    example: "Document removed successfully"
+                  data:
+                    type: object
+                    properties:
+                      document_id:
+                        type: string
+                        format: uuid
+                      message:
+                        type: string
+        "401":
+          description: Unauthorized
+        "404":
+          description: Document not found
+
+  /v1/financing/applications/{applicationId}/consent:
+    patch:
+      summary: Update consent for credit pull
+      description: Update the user's consent for credit pull on a financing application
+      tags:
+      - Financing Applications
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: applicationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the financing application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - consent
+              properties:
+                consent:
+                  type: boolean
+                  description: Whether the user consents to credit pull
+                  example: true
+      responses:
+        "200":
+          description: Consent updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  message:
+                    type: string
+                    example: "Consent updated successfully"
+                  data:
+                    type: object
+                    properties:
+                      application_id:
+                        type: string
+                        format: uuid
+                      consent_credit_pull:
+                        type: boolean
+                      consent_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+        "400":
+          description: Bad request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Application not found
+
+  /v1/financing/applications/{applicationId}/submit:
+    post:
+      summary: Submit a financing application
+      description: Submit a financing application for review (changes status from draft to submitted)
+      tags:
+      - Financing Applications
+      security:
+      - BearerAuth: []
+      parameters:
+      - in: path
+        name: applicationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the financing application
+      responses:
+        "200":
+          description: Application submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  message:
+                    type: string
+                    example: "Application submitted successfully"
+                  data:
+                    type: object
+                    properties:
+                      application_id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        example: "submitted"
+                      submitted_at:
+                        type: string
+                        format: date-time
+        "400":
+          description: Bad request (missing consent or invalid status)
+        "401":
+          description: Unauthorized
+        "404":
+          description: Application not found
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

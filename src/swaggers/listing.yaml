@@ -1,0 +1,323 @@
+openapi: 3.0.3
+info:
+  title: Listings API
+  version: 1.0.0
+  description: Core listing endpoints for metadata, financials, fees, closing, SEO, labels, and calculator.
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: Listings
+    description: Core listing endpoints (metadata, financials, calculator)
+  - name: Auth
+    description: Authentication protected endpoints
+
+paths:
+  /v1/listings/{id}:
+    get:
+      tags: [Listings]
+      summary: Get core listing metadata
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Listing metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+
+  /v1/listings/{id}/media:
+    get:
+      tags: [Listings]
+      summary: Get listing visuals
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Listing media
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingMedia"
+
+  /v1/listings/{id}/financials:
+    get:
+      tags: [Listings]
+      summary: Get investment KPIs
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Listing financials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingFinancials"
+
+  /v1/listings/{id}/fees:
+    get:
+      tags: [Listings]
+      summary: Get cost breakdown
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Listing fees
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingFees"
+
+  /v1/listings/{id}/closing:
+    get:
+      tags: [Listings]
+      summary: Get deposit details
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Deposit info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingClosing"
+
+  /v1/listings/{id}/seo:
+    get:
+      tags: [Listings]
+      summary: Get SEO metadata
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: SEO metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingSEO"
+
+  /v1/listings/{id}/labels:
+    get:
+      tags: [Listings]
+      summary: Get KPI performance labels
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Listing labels
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingLabels"
+
+  /v1/listings/{id}/calculator:
+    get:
+      tags: [Listings]
+      summary: Get calculator session
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Calculator session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalculatorSession"
+
+    post:
+      tags: [Listings, Auth]
+      summary: Create calculator session
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalculatorSessionRequest"
+      responses:
+        "201":
+          description: Calculator session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalculatorSessionResponse"
+
+  /v1/listings/{id}/calculator/{sessionId}/commit:
+    post:
+      tags: [Listings, Auth]
+      summary: Commit calculator session
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "201":
+          description: Financials committed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingFinancialsResponse"
+
+  /v1/listings/{id}/calculator/preview:
+    post:
+      tags: [Listings, Auth]
+      summary: Preview calculator output
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewCalculatorInput"
+      responses:
+        "200":
+          description: Previewed financials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingFinancials"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ListingId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Listing ID
+
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Calculator session ID
+
+  schemas:
+    Listing:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string }
+        type: { type: string }
+        currency: { type: string }
+        locales_enabled:
+          type: array
+          items: { type: string }
+
+    ListingMedia:
+      type: object
+      properties:
+        photos: { type: array, items: { type: string } }
+        video_links: { type: array, items: { type: string } }
+        floorplans: { type: array, items: { type: string } }
+        investment_memo: { type: string }
+
+    ListingFees:
+      type: object
+      properties:
+        title_fee: { type: number }
+        valuation_fee: { type: number }
+        mortgage_fee: { type: number }
+        brokerage_fee: { type: number }
+        service_charge: { type: number }
+        maintenance_fee: { type: number }
+        sinking_fund: { type: number }
+        insurance: { type: number }
+        VAT: { type: number }
+        corporate_tax: { type: number }
+        exit_fee: { type: number }
+        capital_gains_tax: { type: number }
+
+    ListingClosing:
+      type: object
+      properties:
+        deposit_percent: { type: number }
+        deposit_amount: { type: number }
+
+    ListingSEO:
+      type: object
+      properties:
+        slug: { type: string }
+        meta_title: { type: string }
+        meta_description: { type: string }
+        canonical_url: { type: string }
+        schema_json_ld: { type: string }
+
+    ListingLabels:
+      type: object
+      properties:
+        labels:
+          type: array
+          items: { type: string }
+
+    CalculatorSession:
+      type: object
+      properties:
+        input_json: { type: object }
+        output_json: { type: object }
+
+    CreateCalculatorSessionRequest:
+      type: object
+      properties:
+        input_json: { type: object }
+
+    CalculatorSessionResponse:
+      type: object
+      properties:
+        input_json: { type: object }
+        output_json: { type: object }
+
+    PreviewCalculatorInput:
+      type: object
+      properties:
+        input_json: { type: object }
+
+    ListingFinancials:
+      type: object
+      properties:
+        gross_yield_pct: { type: number }
+        net_yield_pct: { type: number }
+        NOI: { type: number }
+        IRR_pct: { type: number }
+        ROI_pct: { type: number }
+        DSCR_ratio: { type: number }
+        LTV_pct: { type: number }
+        EMI_monthly: { type: number }
+        cash_flow: { type: number }
+        equity_multiple: { type: number }
+        vacancy_rate_pct: { type: number }
+        operating_expense_ratio_pct: { type: number }
+        effective_interest_rate_pct: { type: number }
+
+    ListingFinancialsResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string }
+            success: { type: boolean }
+            status: { type: integer }
+        data:
+          $ref: "#/components/schemas/ListingFinancials"

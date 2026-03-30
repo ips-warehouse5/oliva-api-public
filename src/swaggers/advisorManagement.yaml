@@ -1,0 +1,678 @@
+paths:
+  /admin-advisors:
+    get:
+      tags:
+        - Admin - Advisor Management
+      summary: Get all advisors
+      description: Retrieve all advisors with pagination and filtering
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+          description: Items per page
+        - in: query
+          name: is_active
+          schema:
+            type: boolean
+          description: Filter by active status
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Search by advisor name
+      responses:
+        200:
+          description: Advisors retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Advisors retrieved successfully
+                  data:
+                    type: object
+                    properties:
+                      advisors:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Advisor"
+                      pagination:
+                        $ref: "#/components/schemas/Pagination"
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags:
+        - Admin - Advisor Management
+      summary: Create new advisor
+      description: Create a new advisor with translations and financing types
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - full_name
+              properties:
+                full_name:
+                  type: string
+                  minLength: 2
+                  maxLength: 255
+                  example: John Smith
+                typical_response_sla:
+                  type: string
+                  maxLength: 100
+                  example: Within 24 hours
+                  nullable: true
+                avatar_url:
+                  type: string
+                  format: uri
+                  example: https://example.com/avatar.jpg
+                  nullable: true
+                is_active:
+                  type: boolean
+                  default: true
+                  example: true
+                translations:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - lang_id
+                    properties:
+                      lang_id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                      title:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                      headline_kpi:
+                        type: string
+                        maxLength: 500
+                        nullable: true
+                      bio:
+                        type: string
+                        nullable: true
+                financing_type_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  example: ["660e8400-e29b-41d4-a716-446655440000"]
+      responses:
+        201:
+          description: Advisor created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Advisor created successfully
+                  data:
+                    $ref: "#/components/schemas/Advisor"
+        400:
+          $ref: "#/components/responses/ValidationError"
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin-advisors/{id}:
+    get:
+      tags:
+        - Admin - Advisor Management
+      summary: Get advisor by ID
+      description: Retrieve a single advisor by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Advisor ID
+      responses:
+        200:
+          description: Advisor retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Advisor retrieved successfully
+                  data:
+                    $ref: "#/components/schemas/Advisor"
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        404:
+          $ref: "#/components/responses/NotFoundError"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      tags:
+        - Admin - Advisor Management
+      summary: Update advisor
+      description: Update an existing advisor
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Advisor ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                  minLength: 2
+                  maxLength: 255
+                typical_response_sla:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                avatar_url:
+                  type: string
+                  format: uri
+                  nullable: true
+                is_active:
+                  type: boolean
+                translations:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - lang_id
+                    properties:
+                      lang_id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                      title:
+                        type: string
+                        maxLength: 255
+                        nullable: true
+                      headline_kpi:
+                        type: string
+                        maxLength: 500
+                        nullable: true
+                      bio:
+                        type: string
+                        nullable: true
+                financing_type_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        200:
+          description: Advisor updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Advisor updated successfully
+                  data:
+                    $ref: "#/components/schemas/Advisor"
+        400:
+          $ref: "#/components/responses/ValidationError"
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        404:
+          $ref: "#/components/responses/NotFoundError"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags:
+        - Admin - Advisor Management
+      summary: Delete advisor
+      description: Soft delete an advisor
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Advisor ID
+      responses:
+        200:
+          description: Advisor deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Advisor deleted successfully
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: Advisor deleted successfully
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        404:
+          $ref: "#/components/responses/NotFoundError"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin-advisors/assign-financing-type:
+    post:
+      tags:
+        - Admin - Advisor Management
+      summary: Assign financing type to advisor
+      description: Assign a single financing type to an advisor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - advisor_id
+                - financing_type_id
+              properties:
+                advisor_id:
+                  type: string
+                  format: uuid
+                  example: 550e8400-e29b-41d4-a716-446655440000
+                financing_type_id:
+                  type: string
+                  format: uuid
+                  example: 660e8400-e29b-41d4-a716-446655440000
+                is_default:
+                  type: boolean
+                  default: false
+                  example: false
+      responses:
+        201:
+          description: Financing type assigned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Financing type assigned successfully
+                  data:
+                    $ref: "#/components/schemas/AdvisorFinancingType"
+        400:
+          $ref: "#/components/responses/ValidationError"
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        404:
+          $ref: "#/components/responses/NotFoundError"
+        409:
+          description: Conflict - Financing type already assigned
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin-advisors/remove-financing-type:
+    delete:
+      tags:
+        - Admin - Advisor Management
+      summary: Remove financing type from advisor
+      description: Remove a financing type assignment from an advisor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - advisor_id
+                - financing_type_id
+              properties:
+                advisor_id:
+                  type: string
+                  format: uuid
+                financing_type_id:
+                  type: string
+                  format: uuid
+      responses:
+        200:
+          description: Financing type removed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Financing type removed successfully
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: Financing type removed from advisor successfully
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        404:
+          $ref: "#/components/responses/NotFoundError"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+  /admin-advisors/bulk-assign-financing-types:
+    post:
+      tags:
+        - Admin - Advisor Management
+      summary: Bulk assign financing types
+      description: Replace all financing type assignments for an advisor
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - advisor_id
+                - financing_type_ids
+              properties:
+                advisor_id:
+                  type: string
+                  format: uuid
+                financing_type_ids:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    format: uuid
+                  example:
+                    - 660e8400-e29b-41d4-a716-446655440000
+                    - 770e8400-e29b-41d4-a716-446655440001
+      responses:
+        200:
+          description: Financing types assigned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Financing types assigned successfully
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      assignments:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/AdvisorFinancingType"
+        400:
+          $ref: "#/components/responses/ValidationError"
+        401:
+          $ref: "#/components/responses/UnauthorizedError"
+        404:
+          $ref: "#/components/responses/NotFoundError"
+        500:
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  schemas:
+    Advisor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        typical_response_sla:
+          type: string
+          nullable: true
+        avatar_url:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+        translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdvisorTranslation"
+        financingTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdvisorFinancingType"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    AdvisorTranslation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        advisor_id:
+          type: string
+          format: uuid
+        lang_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        headline_kpi:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        language:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            code:
+              type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    AdvisorFinancingType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        advisor_id:
+          type: string
+          format: uuid
+        financing_type_id:
+          type: string
+          format: uuid
+        is_default:
+          type: boolean
+        financingType:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            slug:
+              type: string
+            translations:
+              type: array
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    Pagination:
+      type: object
+      properties:
+        currentPage:
+          type: integer
+        totalPages:
+          type: integer
+        totalItems:
+          type: integer
+        itemsPerPage:
+          type: integer
+
+  responses:
+    UnauthorizedError:
+      description: Unauthorized - Invalid or missing authentication token
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                example: error
+              message:
+                type: string
+                example: Unauthorized
+
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                example: error
+              message:
+                type: string
+                example: Validation failed
+
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                example: error
+              message:
+                type: string
+                example: Advisor not found
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                example: error
+              message:
+                type: string
+                example: Internal server error

@@ -1,0 +1,115 @@
+openapi: 3.0.3
+info:
+  title: Resale Listings API
+  version: 1.0.0
+  description: Endpoints for resale listing address, specs, and description.
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: Resale
+    description: Resale listing endpoints (address, specs, description)
+
+paths:
+  /v1/resale-listings/{id}/address:
+    get:
+      tags: [Resale]
+      summary: Get resale listing address
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Resale listing address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResaleAddressResponse"
+
+  /v1/resale-listings/{id}/specs:
+    get:
+      tags: [Resale]
+      summary: Get resale listing specs
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Resale listing specs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResaleSpecsResponse"
+
+  /v1/resale-listings/{id}/description:
+    get:
+      tags: [Resale]
+      summary: Get resale listing description
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Resale listing description and value proposition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResaleDescriptionResponse"
+
+components:
+  parameters:
+    ListingId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Listing ID
+
+  schemas:
+    Meta:
+      type: object
+      properties:
+        message: { type: string }
+        success: { type: boolean }
+        status: { type: integer }
+
+    ResaleAddressResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            country: { type: string }
+            city: { type: string }
+            district: { type: string }
+            geo_point:
+              type: object
+              properties:
+                lat: { type: number }
+                lng: { type: number }
+
+    ResaleSpecsResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            built_up_area: { type: number }
+            beds: { type: integer }
+
+    ResaleDescriptionResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            description: { type: string }
+            value_proposition:
+              type: array
+              items: { type: string }

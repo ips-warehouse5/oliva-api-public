@@ -1,0 +1,854 @@
+paths:
+  /v1/admin-employment-status:
+    post:
+      tags:
+        - Admin - Employment Status
+      summary: Create a new employment status
+      description: Creates a new employment status for dropdown selections
+      security:
+        - Authorization: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - label
+              properties:
+                code:
+                  type: string
+                  minLength: 2
+                  maxLength: 50
+                  description: Machine-readable code (uppercase)
+                  example: "EMPLOYED"
+                label:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  description: UI display text
+                  example: "Employed"
+                is_active:
+                  type: boolean
+                  description: Whether this employment status is active
+                  default: true
+                  example: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  description: Display order in dropdown
+                  default: 0
+                  example: 1
+      responses:
+        201:
+          description: Employment status created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment status created successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 201
+                  data:
+                    $ref: '#/components/schemas/EmploymentStatus'
+        400:
+          description: Bad request - validation error or duplicate code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment status with code 'EMPLOYED' already exists"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Unauthorized"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 401
+                  data:
+                    type: null
+                    example: null
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Forbidden"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 403
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to create employment status"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+    get:
+      tags:
+        - Admin - Employment Status
+      summary: Get all employment statuses with pagination
+      description: Retrieve all employment statuses with optional filtering and pagination
+      security:
+        - Authorization: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number
+          example: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+          description: Number of items per page
+          example: 10
+        - in: query
+          name: is_active
+          schema:
+            type: boolean
+          description: Filter by active status
+          example: true
+      responses:
+        200:
+          description: Employment statuses retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment statuses retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      employment_statuses:
+                        type: array
+                        items:
+                          allOf:
+                            - $ref: '#/components/schemas/EmploymentStatus'
+                            - type: object
+                              properties:
+                                label_length:
+                                  type: integer
+                                  nullable: true
+                                  description: Length of the label
+                                  example: 8
+                      pagination:
+                        type: object
+                        properties:
+                          currentPage:
+                            type: integer
+                            example: 1
+                          totalPage:
+                            type: integer
+                            example: 1
+                          totalRecords:
+                            type: integer
+                            example: 3
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Invalid pagination parameters"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Unauthorized"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 401
+                  data:
+                    type: null
+                    example: null
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Forbidden"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 403
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to retrieve employment statuses"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+
+  /v1/admin-employment-status/{id}:
+    get:
+      tags:
+        - Admin - Employment Status
+      summary: Get employment status by ID
+      description: Retrieve a specific employment status by its ID
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Employment status ID
+          example: "123e4567-e89b-12d3-a456-426614174000"
+      responses:
+        200:
+          description: Employment status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment status retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    $ref: '#/components/schemas/EmploymentStatus'
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Invalid ID format"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 400
+                  data:
+                    type: null
+                    example: null
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Unauthorized"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 401
+                  data:
+                    type: null
+                    example: null
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Forbidden"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 403
+                  data:
+                    type: null
+                    example: null
+        404:
+          description: Employment status not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment status not found"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to retrieve employment status"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+    put:
+      tags:
+        - Admin - Employment Status
+      summary: Update employment status
+      description: Update an existing employment status
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Employment status ID
+          example: "123e4567-e89b-12d3-a456-426614174000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  minLength: 2
+                  maxLength: 50
+                  description: Machine-readable code (uppercase)
+                  example: "EMPLOYED"
+                label:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  description: UI display text
+                  example: "Employed"
+                is_active:
+                  type: boolean
+                  description: Whether this employment status is active
+                  example: true
+                sort_order:
+                  type: integer
+                  minimum: 0
+                  description: Display order in dropdown
+                  example: 1
+      responses:
+        200:
+          description: Employment status updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment status updated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    $ref: '#/components/schemas/EmploymentStatus'
+        400:
+          description: Bad request - validation error or duplicate code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment status with code 'EMPLOYED' already exists"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Unauthorized"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 401
+                  data:
+                    type: null
+                    example: null
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Forbidden"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 403
+                  data:
+                    type: null
+                    example: null
+        404:
+          description: Employment status not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Employment status not found"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Failed to update employment status"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 500
+                  data:
+                    type: null
+                    example: null
+    delete:
+      tags:
+        - Admin - Employment Status
+      summary: Delete employment status
+      description: Soft delete an employment status (sets deleted_at timestamp)
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Employment status ID
+          example: "123e4567-e89b-12d3-a456-426614174000"
+      responses:
+        200:
+          description: Employment status deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: "Employment status deleted successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 200
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: "Invalid ID format"
+                  type:
+                    type: string
+                    example: "error"
+                  status_code:
+                    type: integer
+                    example: 400
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: "Unauthorized"
+                  type:
+                    type: string
+                    example: "error"
+                  status_code:
+                    type: integer
+                    example: 401
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: "Forbidden"
+                  type:
+                    type: string
+                    example: "error"
+                  status_code:
+                    type: integer
+                    example: 403
+        404:
+          description: Employment status not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: "Employment status not found"
+                  type:
+                    type: string
+                    example: "error"
+                  status_code:
+                    type: integer
+                    example: 404
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: "Failed to delete employment status"
+                  type:
+                    type: string
+                    example: "error"
+                  status_code:
+                    type: integer
+                    example: 500
+
+components:
+  schemas:
+    EmploymentStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        code:
+          type: string
+          example: "EMPLOYED"
+          description: Machine-readable code
+        label:
+          type: string
+          example: "Employed"
+          description: UI display text
+        is_active:
+          type: boolean
+          example: true
+          description: Whether this employment status is active
+        sort_order:
+          type: integer
+          example: 1
+          description: Display order in dropdown
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+
+    EmploymentStatusResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/EmploymentStatus'
+        message:
+          type: string
+          example: "Employment status retrieved successfully"
+        type:
+          type: string
+          example: "success"
+        status_code:
+          type: integer
+          example: 200
+
+    ErrorResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: "Validation error"
+        type:
+          type: string
+          example: "error"
+        status_code:
+          type: integer
+          example: 400
+
+  securitySchemes:
+    Authorization:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Authorization header using the Bearer scheme

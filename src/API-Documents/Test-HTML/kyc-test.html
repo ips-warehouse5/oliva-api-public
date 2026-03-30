@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iDenfy KYC Testing Interface</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      .header {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .header h1 {
+        color: #2d3748;
+        font-size: 28px;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        color: #718096;
+        font-size: 14px;
+      }
+
+      .config-section {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .config-section h2 {
+        color: #2d3748;
+        font-size: 20px;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e2e8f0;
+      }
+
+      .config-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .form-group label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 6px;
+      }
+
+      .form-group input {
+        padding: 10px 12px;
+        border: 1px solid #cbd5e0;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: all 0.3s;
+      }
+
+      .form-group input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      .api-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 20px;
+      }
+
+      .api-card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s, box-shadow 0.3s;
+      }
+
+      .api-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+      }
+
+      .api-card h3 {
+        color: #2d3748;
+        font-size: 18px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .api-card .method {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+
+      .method.post {
+        background: #48bb78;
+        color: white;
+      }
+
+      .method.get {
+        background: #4299e1;
+        color: white;
+      }
+
+      .api-card .endpoint {
+        color: #718096;
+        font-size: 13px;
+        font-family: "Courier New", monospace;
+        margin-bottom: 15px;
+        padding: 8px;
+        background: #f7fafc;
+        border-radius: 4px;
+        word-break: break-all;
+      }
+
+      .api-card .description {
+        color: #4a5568;
+        font-size: 13px;
+        margin-bottom: 15px;
+        line-height: 1.6;
+      }
+
+      .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        width: 100%;
+        margin-top: 10px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .response-section {
+        margin-top: 15px;
+        padding: 15px;
+        background: #f7fafc;
+        border-radius: 6px;
+        border-left: 4px solid #667eea;
+        display: none;
+      }
+
+      .response-section.show {
+        display: block;
+      }
+
+      .response-section h4 {
+        color: #2d3748;
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+
+      .response-content {
+        background: #2d3748;
+        color: #e2e8f0;
+        padding: 15px;
+        border-radius: 4px;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        max-height: 400px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      .loading {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 0.8s linear infinite;
+        margin-right: 8px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-left: 10px;
+      }
+
+      .status-success {
+        background: #c6f6d5;
+        color: #22543d;
+      }
+
+      .status-error {
+        background: #fed7d7;
+        color: #742a2a;
+      }
+
+      .status-info {
+        background: #bee3f8;
+        color: #2c5282;
+      }
+
+      .iframe-container {
+        margin-top: 15px;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .iframe-container iframe {
+        width: 100%;
+        height: 600px;
+        border: none;
+      }
+
+      .token-display {
+        background: #f7fafc;
+        padding: 15px;
+        border-radius: 6px;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .token-display.show {
+        display: block;
+      }
+
+      .token-display h4 {
+        font-size: 14px;
+        color: #2d3748;
+        margin-bottom: 10px;
+      }
+
+      .token-value {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .token-value input {
+        flex: 1;
+        padding: 8px;
+        border: 1px solid #cbd5e0;
+        border-radius: 4px;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+      }
+
+      .copy-btn {
+        padding: 8px 16px;
+        background: #667eea;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .copy-btn:hover {
+        background: #5568d3;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+      }
+
+      .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .stat-card .label {
+        font-size: 12px;
+        color: #718096;
+        margin-bottom: 5px;
+      }
+
+      .stat-card .value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #2d3748;
+      }
+
+      .input-group {
+        margin-bottom: 15px;
+      }
+
+      .input-group label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 6px;
+      }
+
+      .input-group input,
+      .input-group textarea {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #cbd5e0;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+
+      .input-group textarea {
+        min-height: 100px;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+      }
+
+      .webhook-simulator {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        margin-top: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .webhook-simulator h2 {
+        color: #2d3748;
+        font-size: 20px;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e2e8f0;
+      }
+
+      .quick-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+      }
+
+      .quick-action-btn {
+        padding: 8px 16px;
+        background: #e2e8f0;
+        color: #2d3748;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        transition: all 0.3s;
+      }
+
+      .quick-action-btn:hover {
+        background: #cbd5e0;
+      }
+
+      .alert {
+        padding: 12px 16px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        font-size: 13px;
+      }
+
+      .alert-warning {
+        background: #fef5e7;
+        color: #7c5e10;
+        border-left: 4px solid #f1c40f;
+      }
+
+      .alert-info {
+        background: #ebf8ff;
+        color: #2c5282;
+        border-left: 4px solid #4299e1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <div class="header">
+        <h1>🔐 iDenfy KYC Testing Interface</h1>
+        <p>Comprehensive testing tool for iDenfy integration endpoints</p>
+      </div>
+
+      <!-- Configuration Section -->
+      <div class="config-section">
+        <h2>⚙️ Configuration</h2>
+        <div class="config-grid">
+          <div class="form-group">
+            <label for="baseUrl">API Base URL</label>
+            <input
+              type="text"
+              id="baseUrl"
+              value="http://localhost:3000"
+              placeholder="http://localhost:3000"
+            />
+          </div>
+          <div class="form-group">
+            <label for="authToken">Bearer Token (Optional)</label>
+            <input
+              type="text"
+              id="authToken"
+              placeholder="your_jwt_token_here"
+            />
+          </div>
+          <div class="form-group">
+            <label for="userId">User ID (for testing)</label>
+            <input type="text" id="userId" placeholder="uuid-user-id" />
+          </div>
+        </div>
+        <div class="alert alert-info">
+          💡 <strong>Tip:</strong> Configure your API base URL and
+          authentication token above. The token will be automatically included
+          in authenticated requests.
+        </div>
+      </div>
+
+      <!-- Stats Section -->
+      <div class="config-section">
+        <h2>📊 Test Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">Total Requests</div>
+            <div class="value" id="totalRequests">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Successful</div>
+            <div class="value" id="successRequests" style="color: #48bb78">
+              0
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Failed</div>
+            <div class="value" id="failedRequests" style="color: #f56565">
+              0
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Last KYC ID</div>
+            <div
+              class="value"
+              id="lastKycId"
+              style="font-size: 12px; word-break: break-all"
+            >
+              -
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API Endpoints -->
+      <div class="api-grid">
+        <!-- 1. Initiate KYC -->
+        <div class="api-card">
+          <h3>
+            <span class="method post">POST</span>
+            Initiate KYC
+          </h3>
+          <div class="endpoint">/api/v1/kyc/initiate</div>
+          <div class="description">
+            Start a new KYC verification session for the authenticated user.
+            Returns a verification URL to redirect the user to iDenfy.
+          </div>
+          <button class="btn btn-primary" onclick="initiateKYC()">
+            Start KYC Verification
+          </button>
+          <div class="token-display" id="kycTokenDisplay">
+            <h4>🔗 Verification URL</h4>
+            <div class="token-value">
+              <input type="text" id="verificationUrl" readonly />
+              <button
+                class="copy-btn"
+                onclick="copyToClipboard('verificationUrl')"
+              >
+                Copy
+              </button>
+              <button class="copy-btn" onclick="openVerificationUrl()">
+                Open
+              </button>
+            </div>
+          </div>
+          <div class="response-section" id="response-initiate">
+            <h4>Response:</h4>
+            <div class="response-content" id="response-initiate-content"></div>
+          </div>
+        </div>
+
+        <!-- 2. Get KYC Status -->
+        <div class="api-card">
+          <h3>
+            <span class="method get">GET</span>
+            Get KYC Status
+          </h3>
+          <div class="endpoint">/api/v1/kyc/status/:kyc_id</div>
+          <div class="description">
+            Retrieve the status and details of a specific KYC verification
+            including all component checks.
+          </div>
+          <div class="input-group">
+            <label for="kycIdInput">KYC ID</label>
+            <input type="text" id="kycIdInput" placeholder="Enter KYC ID" />
+          </div>
+          <button class="btn btn-primary" onclick="getKYCStatus()">
+            Get Status
+          </button>
+          <div class="response-section" id="response-status">
+            <h4>Response:</h4>
+            <div class="response-content" id="response-status-content"></div>
+          </div>
+        </div>
+
+        <!-- 3. Get User KYC Status -->
+        <div class="api-card">
+          <h3>
+            <span class="method get">GET</span>
+            Get User KYC Status
+          </h3>
+          <div class="endpoint">/api/users/me/kyc-status</div>
+          <div class="description">
+            Get the current authenticated user's overall KYC status. Used for
+            gating and determining if KYC is valid.
+          </div>
+          <button class="btn btn-primary" onclick="getUserKYCStatus()">
+            Check My Status
+          </button>
+          <div class="response-section" id="response-user-status">
+            <h4>Response:</h4>
+            <div
+              class="response-content"
+              id="response-user-status-content"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 4. Webhook Simulator -->
+        <div class="api-card" style="grid-column: 1 / -1">
+          <h3>
+            <span class="method post">POST</span>
+            Webhook Simulator
+          </h3>
+          <div class="endpoint">/api/v1/kyc/webhook</div>
+          <div class="description">
+            Simulate iDenfy webhook callbacks to test the webhook processing
+            logic. Use the quick actions below or customize the payload.
+          </div>
+          <div class="alert alert-warning">
+            ⚠️ <strong>Warning:</strong> This simulates iDenfy's webhook. In
+            production, only iDenfy servers should call this endpoint.
+          </div>
+          <div class="quick-actions">
+            <button
+              class="quick-action-btn"
+              onclick="loadWebhookTemplate('approved')"
+            >
+              ✅ Approved
+            </button>
+            <button
+              class="quick-action-btn"
+              onclick="loadWebhookTemplate('denied')"
+            >
+              ❌ Denied
+            </button>
+            <button
+              class="quick-action-btn"
+              onclick="loadWebhookTemplate('suspected')"
+            >
+              ⚠️ Suspected
+            </button>
+            <button
+              class="quick-action-btn"
+              onclick="loadWebhookTemplate('reviewing')"
+            >
+              🔍 Reviewing
+            </button>
+            <button
+              class="quick-action-btn"
+              onclick="loadWebhookTemplate('expired')"
+            >
+              ⏰ Expired
+            </button>
+          </div>
+          <div class="input-group">
+            <label for="webhookPayload">Webhook Payload (JSON)</label>
+            <textarea
+              id="webhookPayload"
+              placeholder="Paste webhook JSON here..."
+            ></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="sendWebhook()">
+            Send Webhook
+          </button>
+          <div class="response-section" id="response-webhook">
+            <h4>Response:</h4>
+            <div class="response-content" id="response-webhook-content"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- iDenfy Iframe Section -->
+      <div class="config-section" style="display: none" id="iframeSection">
+        <h2>🎯 iDenfy Verification (Embedded)</h2>
+        <div class="alert alert-info">
+          The iDenfy verification interface is loaded below. Complete the
+          verification process to test the full flow.
+        </div>
+        <div class="iframe-container">
+          <iframe id="idenfyIframe" src=""></iframe>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-section" style="margin-top: 40px">
+      <h2>🏢 KYB (Know Your Business) Testing</h2>
+    </div>
+
+    <div class="api-grid">
+      <!-- 1. Initiate KYB -->
+      <div class="api-card">
+        <h3>
+          <span class="method post">POST</span>
+          Initiate KYB
+        </h3>
+        <div class="endpoint">/api/kyb/initiate</div>
+        <div class="description">
+          Start business verification by providing company details and
+          beneficial owners.
+        </div>
+
+        <div class="input-group">
+          <label for="companyName">Company Name *</label>
+          <input
+            type="text"
+            id="companyName"
+            placeholder="Acme Corporation Ltd"
+          />
+        </div>
+
+        <div class="input-group">
+          <label for="registrationNumber">Registration Number *</label>
+          <input type="text" id="registrationNumber" placeholder="12345678" />
+        </div>
+
+        <div class="input-group">
+          <label for="registrationCountry">Country (ISO Code) *</label>
+          <input
+            type="text"
+            id="registrationCountry"
+            placeholder="AE"
+            maxlength="3"
+          />
+        </div>
+
+        <div class="input-group">
+          <label for="businessAddress">Business Address</label>
+          <input
+            type="text"
+            id="businessAddress"
+            placeholder="123 Business St, Dubai"
+          />
+        </div>
+
+        <div class="input-group">
+          <label for="beneficialOwners">Beneficial Owners (JSON)</label>
+          <textarea
+            id="beneficialOwners"
+            placeholder='[{"full_name":"John Doe","ownership_percentage":51,"nationality":"US"}]'
+          ></textarea>
+        </div>
+
+        <button class="btn btn-primary" onclick="initiateKYB()">
+          Start Business Verification
+        </button>
+
+        <div class="response-section" id="response-kyb-initiate">
+          <h4>Response:</h4>
+          <div
+            class="response-content"
+            id="response-kyb-initiate-content"
+          ></div>
+        </div>
+      </div>
+
+      <!-- 2. Get KYB Status -->
+      <div class="api-card">
+        <h3>
+          <span class="method get">GET</span>
+          Get KYB Status
+        </h3>
+        <div class="endpoint">/api/kyb/status/:kyb_id</div>
+        <div class="description">
+          Check business verification status including all component checks and
+          beneficial owner screening.
+        </div>
+
+        <div class="input-group">
+          <label for="kybIdInput">KYB ID</label>
+          <input type="text" id="kybIdInput" placeholder="Enter KYB ID" />
+        </div>
+
+        <button class="btn btn-primary" onclick="getKYBStatus()">
+          Get Status
+        </button>
+
+        <div class="response-section" id="response-kyb-status">
+          <h4>Response:</h4>
+          <div class="response-content" id="response-kyb-status-content"></div>
+        </div>
+      </div>
+
+      <!-- 3. Get User KYB Status -->
+      <div class="api-card">
+        <h3>
+          <span class="method get">GET</span>
+          Get User KYB Status
+        </h3>
+        <div class="endpoint">/api/users/me/kyb-status</div>
+        <div class="description">
+          Get current user's overall KYB status for gating business operations.
+        </div>
+
+        <button class="btn btn-primary" onclick="getUserKYBStatus()">
+          Check My Business Status
+        </button>
+
+        <div class="response-section" id="response-user-kyb-status">
+          <h4>Response:</h4>
+          <div
+            class="response-content"
+            id="response-user-kyb-status-content"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Global state
+      let stats = {
+        total: 0,
+        success: 0,
+        failed: 0,
+        lastKycId: null,
+        lastScanRef: null,
+      };
+
+      // Update stats display
+      function updateStats() {
+        document.getElementById("totalRequests").textContent = stats.total;
+        document.getElementById("successRequests").textContent = stats.success;
+        document.getElementById("failedRequests").textContent = stats.failed;
+        document.getElementById("lastKycId").textContent =
+          stats.lastKycId || "-";
+      }
+
+      // Get API base URL
+      function getBaseUrl() {
+        return document.getElementById("baseUrl").value.trim();
+      }
+
+      // Get auth token
+      function getAuthToken() {
+        return document.getElementById("authToken").value.trim();
+      }
+
+      // Get headers
+      function getHeaders(includeAuth = true) {
+        const headers = {
+          "Content-Type": "application/json",
+        };
+
+        if (includeAuth) {
+          const token = getAuthToken();
+          if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+          }
+        }
+
+        return headers;
+      }
+
+      // Show response
+      function showResponse(id, data, isSuccess = true) {
+        const section = document.getElementById(`response-${id}`);
+        const content = document.getElementById(`response-${id}-content`);
+
+        section.classList.add("show");
+        content.textContent = JSON.stringify(data, null, 2);
+
+        stats.total++;
+        if (isSuccess) {
+          stats.success++;
+        } else {
+          stats.failed++;
+        }
+        updateStats();
+      }
+
+      // Show loading state
+      function setLoading(buttonElement, isLoading) {
+        if (isLoading) {
+          buttonElement.disabled = true;
+          buttonElement.innerHTML = '<span class="loading"></span>Loading...';
+        } else {
+          buttonElement.disabled = false;
+          buttonElement.innerHTML =
+            buttonElement.getAttribute("data-original-text");
+        }
+      }
+
+      // 1. Initiate KYC
+      async function initiateKYC() {
+        const button = event.target;
+        button.setAttribute("data-original-text", button.innerHTML);
+        setLoading(button, true);
+
+        try {
+          const response = await fetch(`${getBaseUrl()}/api/v1/kyc/initiate`, {
+            method: "POST",
+            headers: getHeaders(true),
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+            showResponse("initiate", data, true);
+
+            // Store KYC ID and scan ref
+            if (data.data) {
+              stats.lastKycId = data.data.kyc_id;
+              stats.lastScanRef = data.data.provider_ref;
+
+              // Auto-fill KYC ID input
+              document.getElementById("kycIdInput").value = data.data.kyc_id;
+
+              // Show verification URL
+              const tokenDisplay = document.getElementById("kycTokenDisplay");
+              const urlInput = document.getElementById("verificationUrl");
+              urlInput.value = data.data.verification_url;
+              tokenDisplay.classList.add("show");
+
+              updateStats();
+            }
+          } else {
+            showResponse("initiate", data, false);
+          }
+        } catch (error) {
+          showResponse("initiate", { error: error.message }, false);
+        } finally {
+          setLoading(button, false);
+        }
+      }
+
+      // 2. Get KYC Status
+      async function getKYCStatus() {
+        const button = event.target;
+        button.setAttribute("data-original-text", button.innerHTML);
+        setLoading(button, true);
+
+        const kycId = document.getElementById("kycIdInput").value.trim();
+
+        if (!kycId) {
+          alert("Please enter a KYC ID");
+          setLoading(button, false);
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `${getBaseUrl()}/api/kyc/status/${kycId}`,
+            {
+              method: "GET",
+              headers: getHeaders(true),
+            }
+          );
+
+          const data = await response.json();
+
+          if (response.ok) {
+            showResponse("status", data, true);
+          } else {
+            showResponse("status", data, false);
+          }
+        } catch (error) {
+          showResponse("status", { error: error.message }, false);
+        } finally {
+          setLoading(button, false);
+        }
+      }
+
+      // 3. Get User KYC Status
+      async function getUserKYCStatus() {
+        const button = event.target;
+        button.setAttribute("data-original-text", button.innerHTML);
+        setLoading(button, true);
+
+        try {
+          const response = await fetch(`${getBaseUrl()}/api/kyc/user/status`, {
+            method: "GET",
+            headers: getHeaders(true),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            showResponse("user-status", data, true);
+          } else {
+            showResponse("user-status", data, false);
+          }
+        } catch (error) {
+          showResponse("user-status", { error: error.message }, false);
+        } finally {
+          setLoading(button, false);
+        }
+      }
+
+      // 4. Send Webhook
+      async function sendWebhook() {
+        const button = event.target;
+        button.setAttribute("data-original-text", button.innerHTML);
+        setLoading(button, true);
+
+        const payloadText = document
+          .getElementById("webhookPayload")
+          .value.trim();
+
+        if (!payloadText) {
+          alert("Please enter a webhook payload");
+          setLoading(button, false);
+          return;
+        }
+
+        try {
+          const payload = JSON.parse(payloadText);
+
+          const response = await fetch(`${getBaseUrl()}/api/v1/kyc/webhook`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            showResponse("webhook", data, true);
+          } else {
+            showResponse("webhook", data, false);
+          }
+        } catch (error) {
+          showResponse("webhook", { error: error.message }, false);
+        } finally {
+          setLoading(button, false);
+        }
+      }
+
+      // Load webhook template
+      function loadWebhookTemplate(status) {
+        const scanRef = stats.lastScanRef || "test-scan-ref-" + Date.now();
+        const userId =
+          document.getElementById("userId").value.trim() || "test-user-id";
+
+        const templates = {
+          approved: {
+            platform: "WEB",
+            clientId: userId,
+            scanRef: scanRef,
+            startTime: Math.floor(Date.now() / 1000) - 300,
+            finishTime: Math.floor(Date.now() / 1000),
+            clientIp: "192.168.1.1",
+            clientIpCountry: "US",
+            status: {
+              overall: "APPROVED",
+              autoDocument: "DOC_VALIDATED",
+              autoFace: "FACE_MATCH",
+            },
+            data: {
+              docFirstName: "John",
+              docLastName: "Doe",
+              docNumber: "AB123456",
+              docPersonalCode: "123456789",
+              docExpiry: "2030-12-31",
+              docDob: "1990-01-15",
+              docDateOfIssue: "2020-01-01",
+              docType: "PASSPORT",
+              docSex: "M",
+              docNationality: "US",
+              docIssuingCountry: "US",
+              address: "123 Main Street, New York, NY 10001",
+              selectedCountry: "US",
+            },
+            aml: [
+              {
+                status: {
+                  serviceSuspected: false,
+                  checkSuccessful: true,
+                  serviceFound: true,
+                  serviceUsed: true,
+                  overallStatus: "NOT_SUSPECTED",
+                },
+                data: [],
+                serviceName: "PilotApiSearchService",
+                serviceGroupType: "AML",
+                uid: "OHT8GR",
+              },
+            ],
+            LID: {
+              suspicionReasons: [],
+              fraudTags: [],
+              mismatchTags: [],
+            },
+          },
+          denied: {
+            platform: "WEB",
+            clientId: userId,
+            scanRef: scanRef,
+            startTime: Math.floor(Date.now() / 1000) - 300,
+            finishTime: Math.floor(Date.now() / 1000),
+            status: {
+              overall: "DENIED",
+              denyReasons: ["DOCUMENT_EXPIRED", "FACE_MISMATCH"],
+              autoDocument: "DOC_EXPIRED",
+              autoFace: "FACE_MISMATCH",
+            },
+            data: {
+              docFirstName: "John",
+              docLastName: "Doe",
+              docNumber: "AB123456",
+              docExpiry: "2020-12-31",
+              docType: "PASSPORT",
+              selectedCountry: "US",
+            },
+          },
+          suspected: {
+            platform: "WEB",
+            clientId: userId,
+            scanRef: scanRef,
+            startTime: Math.floor(Date.now() / 1000) - 300,
+            finishTime: Math.floor(Date.now() / 1000),
+            status: {
+              overall: "SUSPECTED",
+              suspicionReasons: ["FAKE_PHOTO", "DOCUMENT_ALTERED"],
+              autoDocument: "DOC_VALIDATED",
+              autoFace: "FACE_UNCERTAIN",
+            },
+            data: {
+              docFirstName: "John",
+              docLastName: "Doe",
+              docType: "PASSPORT",
+            },
+            LID: {
+              suspicionReasons: ["FAKE_PHOTO"],
+              fraudTags: ["SCREEN_CAPTURE"],
+              mismatchTags: [],
+            },
+          },
+          reviewing: {
+            platform: "WEB",
+            clientId: userId,
+            scanRef: scanRef,
+            startTime: Math.floor(Date.now() / 1000) - 300,
+            finishTime: Math.floor(Date.now() / 1000),
+            status: {
+              overall: "REVIEWING",
+            },
+            data: {
+              docType: "PASSPORT",
+            },
+          },
+          expired: {
+            platform: "WEB",
+            clientId: userId,
+            scanRef: scanRef,
+            startTime: Math.floor(Date.now() / 1000) - 86400,
+            finishTime: Math.floor(Date.now() / 1000),
+            status: {
+              overall: "EXPIRED",
+            },
+          },
+        };
+
+        const template = templates[status];
+        document.getElementById("webhookPayload").value = JSON.stringify(
+          template,
+          null,
+          2
+        );
+      }
+
+      // Copy to clipboard
+      function copyToClipboard(elementId) {
+        const input = document.getElementById(elementId);
+        input.select();
+        document.execCommand("copy");
+
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 2000);
+      }
+
+      // Open verification URL
+      function openVerificationUrl() {
+        const url = document.getElementById("verificationUrl").value;
+        if (url) {
+          //   // Option 1: Open in new window
+          //   window.open(url, "_blank");
+
+          //   Option 2: Show in iframe (uncomment to use)
+          document.getElementById("idenfyIframe").src = url;
+          document.getElementById("iframeSection").style.display = "block";
+          document
+            .getElementById("iframeSection")
+            .scrollIntoView({ behavior: "smooth" });
+        }
+      }
+
+      // Initiate KYB
+      async function initiateKYB() {
+        const button = event.target;
+        button.setAttribute("data-original-text", button.innerHTML);
+        setLoading(button, true);
+
+        const companyName = document.getElementById("companyName").value.trim();
+        const registrationNumber = document
+          .getElementById("registrationNumber")
+          .value.trim();
+        const registrationCountry = document
+          .getElementById("registrationCountry")
+          .value.trim()
+          .toUpperCase();
+        const businessAddress = document
+          .getElementById("businessAddress")
+          .value.trim();
+        const beneficialOwnersText = document
+          .getElementById("beneficialOwners")
+          .value.trim();
+
+        if (!companyName || !registrationNumber || !registrationCountry) {
+          alert("Please fill in all required fields");
+          setLoading(button, false);
+          return;
+        }
+
+        let beneficialOwners = [];
+        if (beneficialOwnersText) {
+          try {
+            beneficialOwners = JSON.parse(beneficialOwnersText);
+          } catch (e) {
+            alert("Invalid JSON for beneficial owners");
+            setLoading(button, false);
+            return;
+          }
+        }
+
+        try {
+          const response = await fetch(`${getBaseUrl()}/api/v1/kyb/initiate`, {
+            method: "POST",
+            headers: getHeaders(true),
+            body: JSON.stringify({
+              company_name: companyName,
+              registration_number: registrationNumber,
+              registration_country: registrationCountry,
+              business_address: businessAddress,
+              beneficial_owners: beneficialOwners,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+            showResponse("kyb-initiate", data, true);
+
+            if (data.data && data.data.kyb_id) {
+              document.getElementById("kybIdInput").value = data.data.kyb_id;
+              updateStats();
+            }
+          } else {
+            showResponse("kyb-initiate", data, false);
+          }
+        } catch (error) {
+          showResponse("kyb-initiate", { error: error.message }, false);
+        } finally {
+          setLoading(button, false);
+        }
+      }
+
+      // Get KYB Status
+      async function getKYBStatus() {
+        const button = event.target;
+        button.setAttribute("data-original-text", button.innerHTML);
+        setLoading(button, true);
+
+        const kybId = document.getElementById("kybIdInput").value.trim();
+
+        if (!kybId) {
+          alert("Please enter a KYB ID");
+          setLoading(button, false);
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `${getBaseUrl()}/api/v1/kyb/status/${kybId}`,
+            {
+              method: "GET",
+              headers: getHeaders(true),
+            }
+          );
+
+          const data = await response.json();
+
+          if (response.ok) {
+            showResponse("kyb-status", data, true);
+          } else {
+            showResponse("kyb-status", data, false);
+          }
+        } catch (error) {
+          showResponse("kyb-status", { error: error.message }, false);
+        } finally {
+          setLoading(button, false);
+        }
+      }
+
+      // Get User KYB Status
+      async function getUserKYBStatus() {
+        const button = event.target;
+        button.setAttribute("data-original-text", button.innerHTML);
+        setLoading(button, true);
+
+        try {
+          const response = await fetch(`${getBaseUrl()}/api/v1/kyb/user/status`, {
+            method: "GET",
+            headers: getHeaders(true),
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            showResponse("user-kyb-status", data, true);
+          } else {
+            showResponse("user-kyb-status", data, false);
+          }
+        } catch (error) {
+          showResponse("user-kyb-status", { error: error.message }, false);
+        } finally {
+          setLoading(button, false);
+        }
+      }
+      // Initialize
+      document.addEventListener("DOMContentLoaded", () => {
+        console.log("🔐 iDenfy KYC Testing Interface loaded");
+        updateStats();
+
+        // Load from localStorage if available
+        const savedBaseUrl = localStorage.getItem("kyc_base_url");
+        const savedToken = localStorage.getItem("kyc_auth_token");
+        const savedUserId = localStorage.getItem("kyc_user_id");
+
+        if (savedBaseUrl) {
+          document.getElementById("baseUrl").value = savedBaseUrl;
+        }
+        if (savedToken) {
+          document.getElementById("authToken").value = savedToken;
+        }
+        if (savedUserId) {
+          document.getElementById("userId").value = savedUserId;
+        }
+
+        // Save to localStorage on change
+        document.getElementById("baseUrl").addEventListener("change", (e) => {
+          localStorage.setItem("kyc_base_url", e.target.value);
+        });
+        document.getElementById("authToken").addEventListener("change", (e) => {
+          localStorage.setItem("kyc_auth_token", e.target.value);
+        });
+        document.getElementById("userId").addEventListener("change", (e) => {
+          localStorage.setItem("kyc_user_id", e.target.value);
+        });
+      });
+
+      // Listen for messages from iDenfy iframe
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "idenfy") {
+          console.log("iDenfy message:", event.data);
+
+          if (event.data.status === "success") {
+            alert(
+              "✅ KYC Verification completed! The webhook should be processed automatically."
+            );
+            // Refresh user status after a delay
+            setTimeout(() => {
+              getUserKYCStatus();
+            }, 2000);
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,271 @@
+paths:
+  /api/v1/admin/developers:
+    get:
+      tags:
+        - Admin - Developers
+      summary: Get all developers
+      description: Retrieve all developers with their access status. Supports pagination, search, and filtering.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number for pagination
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          description: Number of records per page
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+      responses:
+        200:
+          description: Developers retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Developers retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      developers:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Developer'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/developers/{developerId}:
+    put:
+      tags:
+        - Admin - Developers
+      summary: Update developer status
+      description: Update the status of a developer
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: developerId
+          in: path
+          description: Developer UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: boolean
+                  description: New status (true/false)
+                  example: true
+      responses:
+        200:
+          description: Developer status updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "User access status updated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/WaitlistUser'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "User not found"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 404
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+        500:
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    Developer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Developer unique identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          description: Developer's name
+          example: "John Doe"
+        email:
+          type: string
+          format: email
+          description: User's email address
+          example: "john.doe@example.com"
+        created_at:
+          type: string
+          format: date-time
+          description: User creation timestamp
+          example: "2023-01-01T10:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: User last update timestamp
+          example: "2023-01-15T14:30:00Z"
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Total number of records
+          example: 150
+        currentPage:
+          type: integer
+          description: Current page number
+          example: 1
+        limit:
+          type: integer
+          description: Number of records per page
+          example: 10
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Invalid request parameters"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 400
+              data:
+                type: object
+                nullable: true
+                example: null
+
+    Unauthorized:
+      description: Unauthorized access
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Unauthorized access"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 401
+              data:
+                type: object
+                nullable: true
+                example: null
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Internal server error"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 500
+              data:
+                type: object
+                nullable: true
+                example: null
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,555 @@
+openapi: 3.0.3
+info:
+  title: Demo API
+  version: 1.0.0
+  description: Demo API documentation
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: Auth
+    description: Auth Management Endpoints
+
+paths:
+  /v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, consent]
+              properties:
+                email:
+                  type: string
+                  example: jose@gmail.com
+                consent:
+                  type: boolean
+                  example: true
+      responses:
+        "201":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterSuccessResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login (Email only)
+      description: |
+        Login using email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  example: jose@gmail.com
+      responses:
+        "200":
+          description: OTP sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginOtpResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/verifyLogin:
+    post:
+      tags: [Auth]
+      summary: Verify login OTP
+      description: |
+        Verify the OTP sent to the user's email.  
+        On success, returns user details and JWT access token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp]
+              properties:
+                email:
+                  type: string
+                  example: jose@gmail.com
+                otp:
+                  type: string
+                  example: "400496"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginVerifySuccessResponse"
+        "400":
+          description: Invalid OTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout current user
+      description: Logs out the user by invalidating the token. Requires Bearer token.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogoutSuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/otp/send:
+    post:
+      tags: [Auth]
+      summary: Send OTP (Email or Phone)
+      description: |
+        Send an OTP to the user’s **email** or **phone number**.  
+        - One of `email` or `phoneNumber` is required.  
+        - `isDebugMode` (optional): If true, OTP is returned in the response for testing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [email]
+                  properties:
+                    email:
+                      type: string
+                      example: jose@gmail.com
+                    isDebugMode:
+                      type: boolean
+                      example: true
+                      description: Optional. Returns OTP in response if true
+                - type: object
+                  required: [phoneNumber]
+                  properties:
+                    phoneNumber:
+                      type: string
+                      example: "+919952162131"
+                    isDebugMode:
+                      type: boolean
+                      example: true
+                      description: Optional. Returns OTP in response if true
+      responses:
+        "200":
+          description: OTP sent successfully
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/OtpSendSuccessResponse"
+                  - $ref: "#/components/schemas/OtpSendPhoneSuccessResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: Verify OTP (Email or Phone)
+      description: |
+        Verify the OTP sent to the user’s **email** or **phone number**.  
+        - One of `email` or `phoneNumber` is required.  
+        - `otp` is required and must match the one sent previously.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [email, otp]
+                  properties:
+                    email:
+                      type: string
+                      example: jose@gmail.com
+                    otp:
+                      type: string
+                      example: "613020"
+                - type: object
+                  required: [phoneNumber, otp]
+                  properties:
+                    phoneNumber:
+                      type: string
+                      example: "+919952162131"
+                    otp:
+                      type: string
+                      example: "613020"
+      responses:
+        "200":
+          description: OTP verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpVerifySuccessResponse"
+        "400":
+          description: Invalid OTP or missing parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/2fa/setup:
+    post:
+      tags: [Auth]
+      summary: Setup 2FA for a user
+      description: |
+        Setup two-factor authentication for a user.  
+        - If `method = sms`, `phoneNumber` is required.  
+        - If `method = totp`, `phoneNumber` is not required.  
+        - Requires **Bearer token** authorization.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [method, phoneNumber]
+                  properties:
+                    method:
+                      type: string
+                      enum: [sms]
+                      example: sms
+                    phoneNumber:
+                      type: string
+                      example: "+919952162131"
+                - type: object
+                  required: [method]
+                  properties:
+                    method:
+                      type: string
+                      enum: [totp]
+                      example: totp
+      responses:
+        "200":
+          description: 2FA setup response
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/TwoFASetupTotpResponse"
+                  - $ref: "#/components/schemas/TwoFASetupSmsResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized (missing/invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/2fa/verify:
+    post:
+      tags: [Auth]
+      summary: Verify 2FA code
+      description: |
+        Verify the 2FA code for a user.  
+        - `method` can be `"totp"` (authenticator app) or `"sms"` (code sent via SMS).  
+        - Requires **Bearer token** authorization.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method, code]
+              properties:
+                method:
+                  type: string
+                  enum: [totp, sms]
+                  example: totp
+                code:
+                  type: string
+                  example: "732855"
+      responses:
+        "200":
+          description: 2FA verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFAVerifyResponse"
+        "400":
+          description: Invalid code or method
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized (missing/invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterSuccessResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: User registered successfully. }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 201 }
+        data:
+          type: object
+          properties:
+            user_id:
+              type: string
+              format: uuid
+              example: 279e01b8-bf49-42e5-bb3f-a35a3834c38b
+            email: { type: string, example: jose@gmail.com }
+
+    LoginOtpResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: OTP Sent successfully. Please check your phone.
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            success: { type: boolean, example: true }
+
+    LoginVerifySuccessResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: Login success }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            success: { type: boolean, example: true }
+            user:
+              type: object
+              properties:
+                id:
+                  {
+                    type: string,
+                    example: 815c4c45-3756-45bb-ae39-cc0b5158f90b,
+                  }
+                email: { type: string, example: jose@gmail.com }
+                phone: { type: string, example: +919952162131 }
+                first_name: { type: string, nullable: true }
+                last_name: { type: string, nullable: true }
+                password: { type: string, nullable: true }
+                profile_picture: { type: string, nullable: true }
+                status: { type: string, example: active }
+                created_at: { type: string, format: date-time }
+                updated_at: { type: string, format: date-time }
+                deleted_at: { type: string, nullable: true, format: date-time }
+            token:
+              type: object
+              properties:
+                access_token:
+                  {
+                    type: string,
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...,
+                  }
+                token_type: { type: string, example: Bearer }
+                expires_in: { type: integer, example: 86400 }
+
+    LogoutSuccessResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: Logged out successfully }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+
+    OtpSendSuccessResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: OTP sent successfully. }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            email: { type: string, example: jose@gmail.com }
+            otp:
+              type: string
+              example: 123456
+              description: Only included if debug mode
+
+    OtpSendPhoneSuccessResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: OTP sent successfully. }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            phoneNumber: { type: string, example: +919952162131 }
+            otp:
+              type: string
+              example: 654321
+              description: Only included if debug mode
+
+    OtpVerifySuccessResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: OTP verified successfully }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            token:
+              type: object
+              properties:
+                access_token: { type: string, example: eyJhbGciOi... }
+                token_type: { type: string, example: Bearer }
+                expires_in: { type: integer, example: 86400 }
+            mfaData: { type: object, nullable: true, example: null }
+
+    TwoFASetupTotpResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: MFA created successfully }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            success: { type: boolean, example: true }
+            method: { type: string, example: totp }
+            otpauth_url:
+              type: string
+              example: "otpauth://totp/MyApp...(secret)"
+            qrCodeDataURL:
+              type: string
+              example: "data:image/png;base64,..."
+
+    TwoFASetupSmsResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: OTP sent via SMS }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            success: { type: boolean, example: true }
+            method: { type: string, example: sms }
+
+    TwoFAVerifyResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: MFA verified successfully }
+            success: { type: boolean, example: true }
+            status: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            success: { type: boolean, example: true }
+            message: { type: string, example: MFA verified successfully }
+
+    ErrorResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message: { type: string, example: Something went wrong }
+            success: { type: boolean, example: false }
+            status: { type: integer, example: 500 }

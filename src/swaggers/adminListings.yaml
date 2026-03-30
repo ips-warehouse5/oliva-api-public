@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: Admin Listings API
+  version: 1.0.0
+  description: API for managing Listings via admin routes
+
+tags:
+  - name: Listings
+    description: Admin operations for Listings
+
+paths:
+  /v1/admin/listings:
+    post:
+      tags: [Listings]
+      summary: Create a new listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateListing"
+      responses:
+        "201":
+          description: Listing created
+        "400":
+          description: Validation error
+
+  /v1/admin/listings/{id}/media:
+    put:
+      tags: [Listings]
+      summary: Update listing media
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListingMedia"
+      responses:
+        "200":
+          description: Media updated
+        "400":
+          description: Validation error
+
+  /v1/admin/listings/{id}/fees:
+    put:
+      tags: [Listings]
+      summary: Update listing fees
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListingFees"
+      responses:
+        "200":
+          description: Fees updated
+
+  /v1/admin/listings/{id}/closing:
+    put:
+      tags: [Listings]
+      summary: Update listing closing details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListingClosing"
+      responses:
+        "200":
+          description: Closing updated
+
+  /v1/admin/listings/{id}/seo:
+    put:
+      tags: [Listings]
+      summary: Update listing SEO metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateListingSeo"
+      responses:
+        "200":
+          description: SEO updated
+
+  /v1/admin/listings/{id}/labels:
+    put:
+      tags: [Listings]
+      summary: Override listing labels
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OverrideListingLabels"
+      responses:
+        "200":
+          description: Labels overridden
+
+components:
+  schemas:
+    CreateListing:
+      type: object
+      required: [name, type, currency, status, locales_enabled]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: ["RESALE", "OFFPLAN"]
+        currency:
+          type: string
+        status:
+          type: string
+        locales_enabled:
+          type: array
+          items:
+            type: string
+
+    UpdateListingMedia:
+      type: object
+      properties:
+        photos:
+          type: array
+          items:
+            type: string
+            format: uri
+        video_links:
+          type: array
+          items:
+            type: string
+            format: uri
+        floorplans:
+          type: array
+          items:
+            type: string
+            format: uri
+        investment_memo:
+          type: string
+          format: uri
+
+    UpdateListingFees:
+      type: object
+      properties:
+        title_fee:
+          type: number
+        valuation_fee:
+          type: number
+        mortgage_fee:
+          type: number
+        brokerage_fee:
+          type: number
+        service_charge:
+          type: number
+        maintenance_fee:
+          type: number
+        sinking_fund:
+          type: number
+        insurance:
+          type: number
+        VAT:
+          type: number
+        corporate_tax:
+          type: number
+        exit_fee:
+          type: number
+        capital_gains_tax:
+          type: number
+
+    UpdateListingClosing:
+      type: object
+      required: [deposit_percent, deposit_amount]
+      properties:
+        deposit_percent:
+          type: number
+          minimum: 0
+          maximum: 100
+        deposit_amount:
+          type: number
+          minimum: 0
+
+    UpdateListingSeo:
+      type: object
+      required: [slug, meta_title, meta_description, canonical_url]
+      properties:
+        slug:
+          type: string
+        meta_title:
+          type: string
+        meta_description:
+          type: string
+        canonical_url:
+          type: string
+          format: uri
+        schema_json_ld:
+          type: object
+          additionalProperties: true
+
+    OverrideListingLabels:
+      type: object
+      required: [labels]
+      properties:
+        labels:
+          type: array
+          items:
+            type: string

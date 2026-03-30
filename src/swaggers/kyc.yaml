@@ -1,0 +1,482 @@
+openapi: 3.0.3
+info:
+  title: Demo API
+  version: 1.0.0
+  description: Demo API documentation
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: KYC
+    description: Know Your Customer (KYC) verification endpoints using iDenfy
+
+paths:
+  /v1/kyc/initiate:
+    post:
+      tags: [KYC]
+      summary: Initiate KYC verification
+      description: |
+        Initiates a KYC verification process for the authenticated user using iDenfy.
+        - Returns a verification URL and QR code for the user to complete identity verification
+        - Checks yearly renewal limits (max 3 attempts per year)
+        - If an active session exists (within 24 hours), returns the existing session
+        - Session expires in 10 minutes
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: KYC verification initiated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KYCInitiateResponse"
+        "400":
+          description: Bad request - Maximum attempts exceeded or validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                maxAttemptsExceeded:
+                  value:
+                    meta:
+                      message: "Maximum 3 KYC verification attempts per year exceeded"
+                      success: false
+                      status: 400
+                    data: null
+                userNotFound:
+                  value:
+                    meta:
+                      message: "User not found"
+                      success: false
+                      status: 400
+                    data: null
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/kyc/webhook:
+    post:
+      tags: [KYC]
+      summary: Handle iDenfy webhook callback
+      description: |
+        Receives webhook notifications from iDenfy when KYC verification status changes.
+        - This endpoint is called by iDenfy, not by the client
+        - No authentication required (validated by IP/signature)
+        - Processes verification results and updates user KYC status
+        - Stores verification components (document auth, face match, liveness, sanctions)
+        - Always returns 200 to prevent iDenfy from retrying
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdenfyWebhookPayload"
+      responses:
+        "200":
+          description: Webhook received and processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+
+  /v1/kyc/status/{kyc_id}:
+    get:
+      tags: [KYC]
+      summary: Get KYC verification status by ID
+      description: |
+        Retrieves the status of a specific KYC verification by its ID.
+        - Returns detailed verification status and components
+        - Only accessible by the user who owns the verification
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: kyc_id
+          in: path
+          required: true
+          description: The UUID of the KYC verification
+          schema:
+            type: string
+            format: uuid
+            example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+      responses:
+        "200":
+          description: KYC status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KYCStatusResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: KYC verification not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                meta:
+                  message: "KYC verification not found"
+                  success: false
+                  status: 404
+                data: null
+
+  /v1/kyc/user/status:
+    get:
+      tags: [KYC]
+      summary: Get current user's KYC status
+      description: |
+        Retrieves the current KYC status for the authenticated user.
+        - Used for gating features that require KYC verification
+        - Returns validity status and renewal information
+        - Indicates if user can initiate a new verification
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User KYC status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserKYCStatusResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    KYCInitiateResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "KYC verification initiated successfully"
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            kyc_id:
+              type: string
+              format: uuid
+              description: Unique identifier for this KYC verification
+              example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+            provider:
+              type: string
+              description: KYC provider name
+              example: "idenfy"
+            provider_ref:
+              type: string
+              description: Provider's reference ID (scanRef)
+              example: "scan-123456-abcdef"
+            verification_url:
+              type: string
+              format: uri
+              description: URL for user to complete verification
+              example: "https://ivs.idenfy.com/api/v2/redirect?authToken=abc123xyz"
+            qr_code_url:
+              type: string
+              format: uri
+              nullable: true
+              description: QR code URL for mobile verification
+              example: null
+            expires_at:
+              type: string
+              format: date-time
+              description: When the verification session expires
+              example: "2025-10-13T14:40:00.000Z"
+            status:
+              type: string
+              enum: [in_progress, passed, failed, expired, canceled]
+              description: Current verification status
+              example: "in_progress"
+
+    KYCStatusResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "KYC status retrieved successfully"
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+            status:
+              type: string
+              enum: [in_progress, passed, failed, expired, canceled]
+              example: "passed"
+            provider:
+              type: string
+              example: "idenfy"
+            started_at:
+              type: string
+              format: date-time
+              example: "2025-10-13T14:30:00.000Z"
+            completed_at:
+              type: string
+              format: date-time
+              nullable: true
+              example: "2025-10-13T14:35:00.000Z"
+            expires_at:
+              type: string
+              format: date-time
+              nullable: true
+              description: When the KYC verification expires (3 years from completion)
+              example: "2028-10-13T14:35:00.000Z"
+            failure_reason:
+              type: string
+              nullable: true
+              description: Reason for failure if status is failed
+              example: null
+            components:
+              type: array
+              description: Individual verification components
+              items:
+                type: object
+                properties:
+                  kind:
+                    type: string
+                    enum: [document_auth, face_match, liveness, sanctions, proof_of_address]
+                    example: "document_auth"
+                  status:
+                    type: string
+                    enum: [passed, failed, inconclusive]
+                    example: "passed"
+                  score:
+                    type: number
+                    nullable: true
+                    example: null
+                  details_json:
+                    type: object
+                    description: Component-specific details
+                    example:
+                      autoStatus: "DOC_VALIDATED"
+                      manualStatus: null
+                      docType: "PASSPORT"
+                      docNumber: "AB123456"
+
+    UserKYCStatusResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "User KYC status retrieved successfully"
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [never, in_progress, passed, failed, expired]
+              description: Current KYC status
+              example: "passed"
+            passed_at:
+              type: string
+              format: date-time
+              nullable: true
+              description: When KYC was successfully completed
+              example: "2025-10-13T14:35:00.000Z"
+            expires_at:
+              type: string
+              format: date-time
+              nullable: true
+              description: When the current KYC expires
+              example: "2028-10-13T14:35:00.000Z"
+            is_valid:
+              type: boolean
+              description: Whether the KYC is currently valid
+              example: true
+            renewals_this_year:
+              type: integer
+              description: Number of KYC attempts this year
+              example: 1
+            can_renew:
+              type: boolean
+              description: Whether user can initiate a new verification
+              example: true
+            last_kyc_id:
+              type: string
+              format: uuid
+              nullable: true
+              description: ID of the most recent KYC verification
+              example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+    IdenfyWebhookPayload:
+      type: object
+      description: Webhook payload from iDenfy (simplified schema)
+      properties:
+        scanRef:
+          type: string
+          description: Unique scan reference
+          example: "scan-123456-abcdef"
+        clientId:
+          type: string
+          description: User ID passed during initiation
+          example: "2e646108-2618-4dc2-86de-9e4de8799e9a"
+        status:
+          type: object
+          properties:
+            overall:
+              type: string
+              enum: [APPROVED, DENIED, SUSPECTED, REVIEWING, EXPIRED, ACTIVE]
+              example: "APPROVED"
+            autoDocument:
+              type: string
+              nullable: true
+              example: "DOC_VALIDATED"
+            manualDocument:
+              type: string
+              nullable: true
+              example: null
+            autoFace:
+              type: string
+              nullable: true
+              example: "FACE_MATCH"
+            manualFace:
+              type: string
+              nullable: true
+              example: null
+            denyReasons:
+              type: array
+              items:
+                type: string
+              example: []
+            suspicionReasons:
+              type: array
+              items:
+                type: string
+              example: []
+        platform:
+          type: string
+          example: "PC"
+        clientIp:
+          type: string
+          example: "192.168.1.1"
+        finishTime:
+          type: integer
+          description: Unix timestamp
+          example: 1697203200
+        data:
+          type: object
+          nullable: true
+          description: Extracted document data
+          properties:
+            docType:
+              type: string
+              example: "PASSPORT"
+            docNumber:
+              type: string
+              example: "AB123456"
+            docFirstName:
+              type: string
+              example: "John"
+            docLastName:
+              type: string
+              example: "Doe"
+            docDob:
+              type: string
+              format: date
+              example: "1990-01-01"
+            docExpiry:
+              type: string
+              format: date
+              example: "2030-01-01"
+            docNationality:
+              type: string
+              example: "US"
+            docIssuingCountry:
+              type: string
+              example: "US"
+        LID:
+          type: object
+          nullable: true
+          description: Liveness detection data
+          properties:
+            suspicionReasons:
+              type: array
+              items:
+                type: string
+              example: []
+        aml:
+          type: array
+          nullable: true
+          description: AML/Sanctions check results
+          items:
+            type: object
+
+    ErrorResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Something went wrong"
+            success:
+              type: boolean
+              example: false
+            status:
+              type: integer
+              example: 500
+        data:
+          type: object
+          nullable: true
+          example: null

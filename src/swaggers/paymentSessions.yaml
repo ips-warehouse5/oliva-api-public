@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: Olivia Payment Sessions API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: PaymentSessions
+paths:
+  /v1/payment-sessions:
+    post:
+      tags: [PaymentSessions]
+      summary: Create payment session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentSessionRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentSession"
+    get:
+      tags: [PaymentSessions]
+      summary: List payment sessions
+      parameters:
+        - in: query
+          name: deposit_id
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentSession"
+  /v1/payment-sessions/{id}:
+    get:
+      tags: [PaymentSessions]
+      summary: Get payment session
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Fetched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentSession"
+        "404":
+          description: Not found
+    put:
+      tags: [PaymentSessions]
+      summary: Update payment session
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePaymentSessionRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentSession"
+        "404":
+          description: Not found
+components:
+  schemas:
+    CreatePaymentSessionRequest:
+      type: object
+      required: [deposit_id, provider, session_payload]
+      properties:
+        deposit_id: { type: string, format: uuid }
+        provider: { type: string }
+        session_payload: { type: object }
+        expires_at: { type: string, format: date-time }
+    UpdatePaymentSessionRequest:
+      type: object
+      properties:
+        status: { type: string }
+        session_payload: { type: object }
+        provider_meta: { type: object }
+    PaymentSession:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        deposit_id: { type: string, format: uuid }
+        provider: { type: string }
+        status: { type: string }
+        session_payload: { type: object }
+        expires_at: { type: string, format: date-time }

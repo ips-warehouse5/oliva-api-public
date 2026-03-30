@@ -1,0 +1,760 @@
+paths:
+  /v1/admin-financing-documents/document-types:
+    get:
+      tags:
+        - Financing Document Admin
+      summary: Get all document types
+      description: Retrieve all document types with translations
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [IDENTITY, INCOME, FINANCIAL, LEGAL, PROPERTY]
+          description: Filter by document category
+        - name: locale
+          in: header
+          required: false
+          schema:
+            type: string
+            default: "en"
+          description: Language code for localized responses
+      responses:
+        "200":
+          description: Document types retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Document types retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      document_types:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                              example: "PASSPORT"
+                            category:
+                              type: string
+                              example: "IDENTITY"
+                            icon:
+                              type: string
+                              example: "passport"
+                            name:
+                              type: string
+                              example: "Passport"
+                            description:
+                              type: string
+                              nullable: true
+                            created_at:
+                              type: string
+                              format: date-time
+                            updated_at:
+                              type: string
+                              format: date-time
+                      total:
+                        type: integer
+                        example: 18
+                      language:
+                        type: string
+                        example: "en"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags:
+        - Financing Document Admin
+      summary: Create a new document type
+      description: Create a new document type with optional translations
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - category
+              properties:
+                code:
+                  type: string
+                  description: Unique document code (uppercase)
+                  example: "EMPLOYMENT_CONTRACT"
+                category:
+                  type: string
+                  enum: [IDENTITY, INCOME, FINANCIAL, LEGAL, PROPERTY]
+                  example: "INCOME"
+                icon:
+                  type: string
+                  description: Icon identifier
+                  example: "contract"
+                translations:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - language_id
+                      - name
+                    properties:
+                      language_id:
+                        type: string
+                        format: uuid
+                        example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                      name:
+                        type: string
+                        example: "Employment Contract"
+                      description:
+                        type: string
+                        example: "Valid employment contract document"
+      responses:
+        "201":
+          description: Document type created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Document type created successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 201
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      category:
+                        type: string
+                      icon:
+                        type: string
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
+          description: Document type already exists
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/admin-financing-documents/document-types/{id}:
+    get:
+      tags:
+        - Financing Document Admin
+      summary: Get document type by ID
+      description: Retrieve a single document type with all translations
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Document type ID
+      responses:
+        "200":
+          description: Document type retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "#/components/schemas/SuccessMeta"
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      code:
+                        type: string
+                      category:
+                        type: string
+                      icon:
+                        type: string
+                      translations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            language_id:
+                              type: string
+                              format: uuid
+                            language_code:
+                              type: string
+                            name:
+                              type: string
+                            description:
+                              type: string
+                      created_at:
+                        type: string
+                        format: date-time
+                      updated_at:
+                        type: string
+                        format: date-time
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    patch:
+      tags:
+        - Financing Document Admin
+      summary: Update document type
+      description: Update document type details and translations
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  enum: [IDENTITY, INCOME, FINANCIAL, LEGAL, PROPERTY]
+                icon:
+                  type: string
+                translations:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - language_id
+                      - name
+                    properties:
+                      language_id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      description:
+                        type: string
+      responses:
+        "200":
+          description: Document type updated successfully
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      tags:
+        - Financing Document Admin
+      summary: Delete document type
+      description: Delete a document type (fails if in use by requirements)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Document type deleted successfully
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          description: Document type is in use and cannot be deleted
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/admin-financing-documents/document-requirements:
+    get:
+      tags:
+        - Financing Document Admin
+      summary: Get all document requirements
+      description: Retrieve document requirements with optional filters
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: financing_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - all-cash-purchase
+              - fixed-residential
+              - variable-residential
+              - commercial-mortgage
+              - lease-rental-based-lending
+              - off-plan-financing
+              - seller-financing
+              - islamic-murabaha
+              - lombard-loan
+        - name: buyer_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [EMPLOYED, SELF_EMPLOYED, COMPANY]
+        - name: document_type_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: locale
+          in: header
+          schema:
+            type: string
+            default: "en"
+      responses:
+        "200":
+          description: Document requirements retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "#/components/schemas/SuccessMeta"
+                  data:
+                    type: object
+                    properties:
+                      requirements:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            financing_type:
+                              type: string
+                            buyer_type:
+                              type: string
+                            document_type_id:
+                              type: string
+                              format: uuid
+                            document_code:
+                              type: string
+                            document_name:
+                              type: string
+                            category:
+                              type: string
+                            icon:
+                              type: string
+                            is_required:
+                              type: boolean
+                            quantity:
+                              type: integer
+                            display_order:
+                              type: integer
+                            help_text:
+                              type: string
+                            created_at:
+                              type: string
+                              format: date-time
+                            updated_at:
+                              type: string
+                              format: date-time
+                      pagination:
+                        $ref: "#/components/schemas/Pagination"
+                      language:
+                        type: string
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags:
+        - Financing Document Admin
+      summary: Create document requirement
+      description: Create a new document requirement for a financing type and buyer type
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - financing_type
+                - buyer_type
+                - document_type_id
+              properties:
+                financing_type:
+                  type: string
+                  enum:
+                    - all-cash-purchase
+                    - fixed-residential
+                    - variable-residential
+                    - commercial-mortgage
+                    - lease-rental-based-lending
+                    - off-plan-financing
+                    - seller-financing
+                    - islamic-murabaha
+                    - lombard-loan
+                  example: "fixed-residential"
+                buyer_type:
+                  type: string
+                  enum: [EMPLOYED, SELF_EMPLOYED, COMPANY]
+                  example: "EMPLOYED"
+                document_type_id:
+                  type: string
+                  format: uuid
+                  example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                is_required:
+                  type: boolean
+                  default: true
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  default: 1
+                display_order:
+                  type: integer
+                  minimum: 0
+                  maximum: 999
+                  default: 0
+                help_text:
+                  type: string
+                  maxLength: 500
+                  example: "Copy of valid passport"
+      responses:
+        "201":
+          description: Document requirement created successfully
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
+          description: Document requirement already exists
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/admin-financing-documents/document-requirements/bulk:
+    post:
+      tags:
+        - Financing Document Admin
+      summary: Bulk create document requirements
+      description: Create multiple document requirements in one request
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - requirements
+              properties:
+                requirements:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required:
+                      - financing_type
+                      - buyer_type
+                      - document_type_id
+                    properties:
+                      financing_type:
+                        type: string
+                      buyer_type:
+                        type: string
+                      document_type_id:
+                        type: string
+                        format: uuid
+                      is_required:
+                        type: boolean
+                        default: true
+                      quantity:
+                        type: integer
+                        default: 1
+                      display_order:
+                        type: integer
+                        default: 0
+                      help_text:
+                        type: string
+      responses:
+        "201":
+          description: Document requirements created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    $ref: "#/components/schemas/SuccessMeta"
+                  data:
+                    type: object
+                    properties:
+                      created:
+                        type: integer
+                      requirements:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            financing_type:
+                              type: string
+                            buyer_type:
+                              type: string
+                            document_type_id:
+                              type: string
+                              format: uuid
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /v1/admin-financing-documents/document-requirements/{id}:
+    patch:
+      tags:
+        - Financing Document Admin
+      summary: Update document requirement
+      description: Update document requirement details
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                is_required:
+                  type: boolean
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                display_order:
+                  type: integer
+                  minimum: 0
+                  maximum: 999
+                help_text:
+                  type: string
+                  maxLength: 500
+      responses:
+        "200":
+          description: Document requirement updated successfully
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      tags:
+        - Financing Document Admin
+      summary: Delete document requirement
+      description: Delete a document requirement
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Document requirement deleted successfully
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  schemas:
+    SuccessMeta:
+      type: object
+      properties:
+        message:
+          type: string
+        success:
+          type: boolean
+          example: true
+        status:
+          type: integer
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        total_pages:
+          type: integer
+
+  responses:
+    UnauthorizedError:
+      description: Unauthorized - Authentication required
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "User not authenticated"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 401
+              data:
+                type: null
+
+    ValidationError:
+      description: Bad request - Validation error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 400
+              data:
+                type: null
+
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Resource not found"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 404
+              data:
+                type: null
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 500
+              data:
+                type: null

@@ -1,0 +1,291 @@
+paths:
+  /api/v1/admin/waitlist-users:
+    get:
+      tags:
+        - Admin - Waitlist Users
+      summary: Get all waitlist users
+      description: Retrieve all users with their access status. Supports pagination, search, and filtering.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number for pagination
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          description: Number of records per page
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+        - name: search
+          in: query
+          description: Search by email (case-insensitive)
+          required: false
+          schema:
+            type: string
+        - name: access_status
+          in: query
+          description: Filter by access status
+          required: false
+          schema:
+            type: boolean
+      responses:
+        200:
+          description: Users retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Users retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/WaitlistUser'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/admin/waitlist-users/{userId}:
+    put:
+      tags:
+        - Admin - Waitlist Users
+      summary: Update user access status
+      description: Update the access status of a waitlist user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          description: User UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - access_status
+              properties:
+                access_status:
+                  type: boolean
+                  description: New access status (true/false)
+                  example: true
+      responses:
+        200:
+          description: User access status updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "User access status updated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/WaitlistUser'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "User not found"
+                      success:
+                        type: boolean
+                        example: false
+                      status:
+                        type: integer
+                        example: 404
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+        500:
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    WaitlistUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: User unique identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        first_name:
+          type: string
+          description: User's first name
+          example: "John"
+        last_name:
+          type: string
+          description: User's last name
+          example: "Doe"
+        email:
+          type: string
+          format: email
+          description: User's email address
+          example: "john.doe@example.com"
+        access_status:
+          type: boolean
+          description: User's access status
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          description: User creation timestamp
+          example: "2023-01-01T10:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: User last update timestamp
+          example: "2023-01-15T14:30:00Z"
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Total number of records
+          example: 150
+        currentPage:
+          type: integer
+          description: Current page number
+          example: 1
+        limit:
+          type: integer
+          description: Number of records per page
+          example: 10
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Invalid request parameters"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 400
+              data:
+                type: object
+                nullable: true
+                example: null
+
+    Unauthorized:
+      description: Unauthorized access
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Unauthorized access"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 401
+              data:
+                type: object
+                nullable: true
+                example: null
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meta:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Internal server error"
+                  success:
+                    type: boolean
+                    example: false
+                  status:
+                    type: integer
+                    example: 500
+              data:
+                type: object
+                nullable: true
+                example: null
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

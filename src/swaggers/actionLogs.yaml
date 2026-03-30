@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: Olivia Action Logs API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: ActionLogs
+paths:
+  /v1/action-logs:
+    post:
+      tags: [ActionLogs]
+      summary: Create action log
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActionLogRequest"
+      responses:
+        "201":
+          description: Created
+    get:
+      tags: [ActionLogs]
+      summary: List action logs
+      parameters:
+        - in: query
+          name: closing_process_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: actor_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 200 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0 }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActionLog"
+components:
+  schemas:
+    CreateActionLogRequest:
+      type: object
+      required: [closing_process_id, actor_id, actor_role, action_type]
+      properties:
+        closing_process_id: { type: string, format: uuid }
+        actor_id: { type: string, format: uuid }
+        actor_role: { type: string }
+        action_type: { type: string }
+        payload: { type: object }
+        idempotency_key: { type: string }
+    ActionLog:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        closing_process_id: { type: string, format: uuid }
+        actor_id: { type: string, format: uuid }
+        actor_role: { type: string }
+        action_type: { type: string }
+        payload: { type: object }
+        created_at: { type: string, format: date-time }

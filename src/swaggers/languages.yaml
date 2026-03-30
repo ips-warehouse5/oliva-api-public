@@ -1,0 +1,103 @@
+paths:
+  /v1/languages:
+    get:
+      tags:
+        - Languages
+      summary: Get available languages
+      description: Retrieve list of supported languages for multilingual support
+      responses:
+        '200':
+          description: Available languages retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: Available languages retrieved successfully
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [message, success, status]
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Language'
+                required: [meta, data]
+              examples:
+                success:
+                  summary: Example response
+                  value:
+                    meta:
+                      message: Available languages retrieved successfully
+                      success: true
+                      status: 200
+                    data:
+                      - id: 663c8113-8548-4b60-b906-8a2e08277441
+                        code: en
+                        name: English
+                        native_name: English
+                        is_default: true
+                        is_active: true
+                      - id: a3bf04a7-d4f9-46cf-a032-8956ff9419a8
+                        code: es
+                        name: Spanish
+                        native_name: Español
+                        is_default: false
+                        is_active: true
+                      - id: 037a5b28-8a76-4830-ab5c-a2b8619d5461
+                        code: ru
+                        name: Russian
+                        native_name: Русский
+                        is_default: false
+                        is_active: true
+                      - id: 1b4dbef1-a6ae-44ea-8673-3bbd9196d79f
+                        code: zh
+                        name: Chinese
+                        native_name: 中文
+                        is_default: false
+                        is_active: true
+                      - id: cc663ed1-4bd8-4b88-af7b-6d89dfd5274d
+                        code: hi
+                        name: Hindi
+                        native_name: हिन्दी
+                        is_default: false
+                        is_active: true
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    Language:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 663c8113-8548-4b60-b906-8a2e08277441
+        code:
+          type: string
+          example: en
+        name:
+          type: string
+          example: English
+        native_name:
+          type: string
+          example: English
+        is_default:
+          type: boolean
+          example: true
+        is_active:
+          type: boolean
+          example: true
+      required: [id, code, name, native_name, is_default, is_active]

@@ -1,0 +1,35 @@
+name: Deploy Oliva API
+
+on:
+  #uncomment the below if it is required to deploy automatically.
+  # push:
+  #   branches:
+  #     - development
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout repository
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Set up SSH key from base64
+      - name: Set up SSH key
+        run: |
+          echo "$SSH_PRIVATE_KEY" > oliva_backend.pem
+          chmod 600 oliva_backend.pem
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      # Test SSH connection (optional)
+      - name: Test SSH connection
+        run: |
+          ssh -i oliva_backend.pem -o StrictHostKeyChecking=no ubuntu@50.17.138.157 whoami
+
+      # Run setup.sh on EC2
+      - name: SSH and deploy
+        run: |
+          ssh -i oliva_backend.pem -o StrictHostKeyChecking=no ubuntu@50.17.138.157 'bash ~/setup.sh'

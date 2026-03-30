@@ -1,0 +1,265 @@
+openapi: 3.0.3
+info:
+  title: OffPlan Listings API
+  version: 1.0.0
+  description: Endpoints for off-plan project metadata, timeline, units, payment plans, and description.
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: OffPlan
+    description: Off-plan / project endpoints (project, timeline, units, payment plans, description)
+  - name: Auth
+    description: Authentication protected endpoints
+
+paths:
+  /v1/offplan-listings/{id}/project:
+    get:
+      tags: [OffPlan]
+      summary: Get off-plan project identity
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Off-plan project identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffPlanProjectResponse"
+
+  /v1/offplan-listings/{id}/timeline:
+    get:
+      tags: [OffPlan]
+      summary: Get off-plan timeline
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Off-plan timeline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffPlanTimelineResponse"
+
+  /v1/offplan-listings/{id}/units:
+    get:
+      tags: [OffPlan]
+      summary: List units for an off-plan project
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Array of Off-plan units
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffPlanUnitsResponse"
+
+    post:
+      tags: [OffPlan, Auth]
+      summary: Create units for a project
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                units:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/OffPlanUnitCreate"
+      responses:
+        "201":
+          description: Units created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffPlanUnitsResponse"
+
+  /v1/offplan-listings/{id}/units/{unitId}:
+    get:
+      tags: [OffPlan]
+      summary: Get single unit by project and unit ID
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+        - $ref: "#/components/parameters/UnitId"
+      responses:
+        "200":
+          description: Unit details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffPlanUnitResponse"
+
+  /v1/offplan-listings/{id}/payment-plan:
+    get:
+      tags: [OffPlan]
+      summary: Get payment plans for an off-plan project
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Payment plans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffPlanPaymentPlanResponse"
+
+  /v1/offplan-listings/{id}/description:
+    get:
+      tags: [OffPlan]
+      summary: Get off-plan project description
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "200":
+          description: Project description and value proposition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffPlanDescriptionResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ListingId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Listing ID
+
+    UnitId:
+      name: unitId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Unit ID
+
+  schemas:
+    Meta:
+      type: object
+      properties:
+        message: { type: string }
+        success: { type: boolean }
+        status: { type: integer }
+
+    OffPlanProjectResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            developer_name: { type: string }
+            developer_logo: { type: string }
+            project_name: { type: string }
+            geo_point:
+              type: object
+              properties:
+                lat: { type: number }
+                lng: { type: number }
+
+    OffPlanTimelineResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            announce_date: { type: string, format: date }
+            sales_date: { type: string, format: date }
+            delivery_date: { type: string, format: date }
+
+    OffPlanUnit:
+      type: object
+      properties:
+        id: { type: string }
+        unit_code: { type: string }
+        unit_type: { type: string }
+        subtype: { type: string }
+        layout: { type: object }
+        size: { type: number }
+        price: { type: number }
+        availability_status: { type: string }
+
+    OffPlanUnitCreate:
+      type: object
+      required: [unit_code]
+      properties:
+        unit_code: { type: string }
+        unit_type: { type: string }
+        subtype: { type: string }
+        layout: { type: object }
+        size: { type: number }
+        price: { type: number }
+        availability_status: { type: string }
+
+    OffPlanUnitsResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OffPlanUnit"
+
+    OffPlanUnitResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          $ref: "#/components/schemas/OffPlanUnit"
+
+    OffPlanPaymentPlanResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              plan_option: { type: string }
+              milestones:
+                type: array
+                items: { type: string }
+              percentages:
+                type: array
+                items: { type: number }
+              dates:
+                type: array
+                items: { type: string, format: date }
+
+    OffPlanDescriptionResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            description: { type: string }
+            value_proposition:
+              type: array
+              items: { type: string }

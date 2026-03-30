@@ -1,0 +1,702 @@
+paths:
+  /v1/admin-lender-product-city-availability:
+    post:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Create a new lender product city availability
+      description: Creates a new relationship between a lender product and a city
+      security:
+        - Authorization: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - lender_product_id
+                - city_id
+              properties:
+                lender_product_id:
+                  type: string
+                  format: uuid
+                  description: ID of the lender product
+                  example: "123e4567-e89b-12d3-a456-426614174000"
+                city_id:
+                  type: string
+                  format: uuid
+                  description: ID of the city
+                  example: "456e7890-e89b-12d3-a456-426614174000"
+                is_active:
+                  type: boolean
+                  description: Whether this availability is active
+                  default: true
+                  example: true
+      responses:
+        201:
+          description: Lender product city availability created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LenderProductCityAvailability'
+                  message:
+                    type: string
+                    example: "Lender product city availability created successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 201
+        400:
+          description: Bad request - validation error or duplicate relationship
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Get all lender product city availabilities with pagination
+      description: Retrieve all lender product city availabilities with optional filtering and pagination
+      security:
+        - Authorization: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number
+          example: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+          description: Number of items per page
+          example: 10
+        - in: query
+          name: is_active
+          schema:
+            type: boolean
+          description: Filter by active status
+          example: true
+        - in: query
+          name: lender_product_id
+          schema:
+            type: string
+            format: uuid
+          description: Filter by lender product ID
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        - in: query
+          name: city_id
+          schema:
+            type: string
+            format: uuid
+          description: Filter by city ID
+          example: "456e7890-e89b-12d3-a456-426614174000"
+      responses:
+        200:
+          description: Lender product city availabilities retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      lender_product_city_availabilities:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LenderProductCityAvailability'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+                  message:
+                    type: string
+                    example: "Lender product city availabilities retrieved successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 200
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lender-product-city-availability/bulk:
+    post:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Bulk create lender product city availabilities
+      description: Creates multiple lender product city availability relationships in one request
+      security:
+        - Authorization: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - availabilities
+              properties:
+                availabilities:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required:
+                      - lender_product_id
+                      - city_id
+                    properties:
+                      lender_product_id:
+                        type: string
+                        format: uuid
+                        description: ID of the lender product
+                        example: "123e4567-e89b-12d3-a456-426614174000"
+                      city_id:
+                        type: string
+                        format: uuid
+                        description: ID of the city
+                        example: "456e7890-e89b-12d3-a456-426614174000"
+                      is_active:
+                        type: boolean
+                        description: Whether this availability is active
+                        default: true
+                        example: true
+      responses:
+        201:
+          description: Lender product city availabilities created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LenderProductCityAvailability'
+                  message:
+                    type: string
+                    example: "Lender product city availabilities created successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 201
+        400:
+          description: Bad request - validation error or duplicate relationship
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        401:
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        403:
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lender-product-city-availability/by-city/{city_id}:
+    get:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Get lender product availabilities by city
+      description: Retrieve all lender products available in a specific city
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: city_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: City ID
+          example: "456e7890-e89b-12d3-a456-426614174000"
+      responses:
+        200:
+          description: Lender product availabilities by city retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      city:
+                        $ref: '#/components/schemas/City'
+                      availabilities:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LenderProductCityAvailability'
+                  message:
+                    type: string
+                    example: "Lender product availabilities by city retrieved successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 200
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        404:
+          description: City not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lender-product-city-availability/by-lender-product/{lender_product_id}:
+    get:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Get city availabilities by lender product
+      description: Retrieve all cities where a specific lender product is available
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: lender_product_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Lender product ID
+          example: "123e4567-e89b-12d3-a456-426614174000"
+      responses:
+        200:
+          description: City availabilities by lender product retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      lender_product:
+                        $ref: '#/components/schemas/LenderProduct'
+                      availabilities:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LenderProductCityAvailability'
+                  message:
+                    type: string
+                    example: "City availabilities by lender product retrieved successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 200
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        404:
+          description: Lender product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lender-product-city-availability/{id}:
+    get:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Get lender product city availability by ID
+      description: Retrieve a specific lender product city availability by its ID
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Lender product city availability ID
+          example: "789e0123-e89b-12d3-a456-426614174000"
+      responses:
+        200:
+          description: Lender product city availability retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LenderProductCityAvailability'
+                  message:
+                    type: string
+                    example: "Lender product city availability retrieved successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 200
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        404:
+          description: Lender product city availability not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Update lender product city availability
+      description: Update an existing lender product city availability
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Lender product city availability ID
+          example: "789e0123-e89b-12d3-a456-426614174000"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lender_product_id:
+                  type: string
+                  format: uuid
+                  description: ID of the lender product
+                  example: "123e4567-e89b-12d3-a456-426614174000"
+                city_id:
+                  type: string
+                  format: uuid
+                  description: ID of the city
+                  example: "456e7890-e89b-12d3-a456-426614174000"
+                is_active:
+                  type: boolean
+                  description: Whether this availability is active
+                  example: true
+      responses:
+        200:
+          description: Lender product city availability updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LenderProductCityAvailability'
+                  message:
+                    type: string
+                    example: "Lender product city availability updated successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 200
+        400:
+          description: Bad request - validation error or duplicate relationship
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        404:
+          description: Lender product city availability not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Admin - Lender Product City Availability
+      summary: Delete lender product city availability
+      description: Delete a lender product city availability relationship
+      security:
+        - Authorization: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Lender product city availability ID
+          example: "789e0123-e89b-12d3-a456-426614174000"
+      responses:
+        200:
+          description: Lender product city availability deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+                  message:
+                    type: string
+                    example: "Lender product city availability deleted successfully"
+                  type:
+                    type: string
+                    example: "success"
+                  status_code:
+                    type: integer
+                    example: 200
+        400:
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        404:
+          description: Lender product city availability not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        500:
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    LenderProductCityAvailability:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "789e0123-e89b-12d3-a456-426614174000"
+        lender_product_id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        city_id:
+          type: string
+          format: uuid
+          example: "456e7890-e89b-12d3-a456-426614174000"
+        is_active:
+          type: boolean
+          example: true
+          description: Whether this availability is active
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        lenderProduct:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: "123e4567-e89b-12d3-a456-426614174000"
+            product_code:
+              type: string
+              example: "ENBD-FIXED-RES-01"
+            product_name:
+              type: string
+              example: "Fixed Rate Residential Mortgage"
+            lender:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  example: "111e2222-e89b-12d3-a456-426614174000"
+                name:
+                  type: string
+                  example: "Emirates NBD Bank"
+        city:
+          $ref: '#/components/schemas/City'
+
+    LenderProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        product_code:
+          type: string
+          example: "ENBD-FIXED-RES-01"
+        product_name:
+          type: string
+          example: "Fixed Rate Residential Mortgage"
+        lender:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: "111e2222-e89b-12d3-a456-426614174000"
+            name:
+              type: string
+              example: "Emirates NBD Bank"
+
+    City:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "456e7890-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          example: "Dubai"
+        country_id:
+          type: string
+          format: uuid
+          example: "333e4444-e89b-12d3-a456-426614174000"
+
+    Pagination:
+      type: object
+      properties:
+        currentPage:
+          type: integer
+          example: 1
+        totalPage:
+          type: integer
+          example: 5
+        totalRecords:
+          type: integer
+          example: 50
+
+    ErrorResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: "Validation error"
+        type:
+          type: string
+          example: "error"
+        status_code:
+          type: integer
+          example: 400
+
+  securitySchemes:
+    Authorization:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Authorization header using the Bearer scheme

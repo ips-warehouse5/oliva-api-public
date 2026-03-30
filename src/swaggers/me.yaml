@@ -1,0 +1,1478 @@
+openapi: 3.0.3
+info:
+  title: Demo API
+  version: 1.0.0
+  description: Demo API documentation
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: Me
+    description: Profile & Account Endpoints
+
+paths:
+  /v1/me:
+    get:
+      tags: [Me]
+      summary: Get current user account
+      description: Returns the authenticated user’s account information.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user account details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/account:
+    put:
+      tags: [Me]
+      summary: Update account information
+      description: Update the authenticated user's account information including profile picture upload.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/AccountUpdateRequest"
+      responses:
+        "200":
+          description: Account information updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountUpdateResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/phone:
+    get:
+      tags: [Me]
+      summary: Get current phone number
+      description: Returns the authenticated user's phone number (masked).
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Phone number retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhoneResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/phone/send-otp:
+    post:
+      tags: [Me]
+      summary: Send OTP for phone number change
+      description: Sends an OTP to the user's email for phone number change verification.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendPhoneOTPRequest"
+      responses:
+        "200":
+          description: OTP sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendPhoneOTPResponse"
+        "400":
+          description: Phone number already in use or validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/phone/verify-otp:
+    post:
+      tags: [Me]
+      summary: Verify OTP and update phone number
+      description: Verifies the OTP and updates the user's phone number.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyPhoneOTPRequest"
+      responses:
+        "200":
+          description: Phone number updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyPhoneOTPResponse"
+        "400":
+          description: Invalid or expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/profile:
+    get:
+      tags: [Me]
+      summary: Get user profile
+      description: Returns the authenticated user's profile.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User profile fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      tags: [Me]
+      summary: Update user profile
+      description: Update the authenticated user's profile.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdateRequest"
+      responses:
+        "200":
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/2fa/status:
+    get:
+      tags: [Me]
+      summary: Get 2FA status
+      description: Returns the authenticated user's two-factor authentication status.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 2FA status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorStatusResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/2fa/generate:
+    post:
+      tags: [Me]
+      summary: Generate 2FA secret and QR code
+      description: Generates a new two-factor authentication secret and QR code for Google Authenticator.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 2FA secret generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorGenerateResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/2fa/activate:
+    post:
+      tags: [Me]
+      summary: Activate 2FA
+      description: Verifies the 6-digit code from Google Authenticator and activates two-factor authentication.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorTokenRequest"
+      responses:
+        "200":
+          description: 2FA activated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorActivateResponse"
+        "400":
+          description: Invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/2fa/verify:
+    post:
+      tags: [Me]
+      summary: Verify 2FA token
+      description: Verifies a 6-digit code from Google Authenticator during login.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorTokenRequest"
+      responses:
+        "200":
+          description: 2FA verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorVerifyResponse"
+        "401":
+          description: Invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/2fa/disable:
+    post:
+      tags: [Me]
+      summary: Disable 2FA
+      description: Disables two-factor authentication after verifying the current 6-digit code.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorTokenRequest"
+      responses:
+        "200":
+          description: 2FA disabled successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwoFactorDisableResponse"
+        "400":
+          description: Invalid token or 2FA not enabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/documents-hub:
+    get:
+      tags: [Me]
+      summary: Get documents hub
+      description: Returns all user documents organized by category with KYC status.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Documents hub retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentsHubResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/documents-hub/upload:
+    post:
+      tags: [Me]
+      summary: Upload a document
+      description: Uploads a new document to the user's documents hub.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - document_type_id
+                - file
+              properties:
+                document_type_id:
+                  type: string
+                  format: uuid
+                  description: Document type UUID
+                file:
+                  type: string
+                  format: binary
+                  description: Document file (PDF, JPG, PNG - max 10MB)
+      responses:
+        "201":
+          description: Document uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadDocumentResponse"
+        "400":
+          description: Invalid file or missing parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/documents-hub/{documentId}:
+    put:
+      tags: [Me]
+      summary: Update/Replace a document
+      description: Updates an existing document with a new file.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: documentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Document UUID
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: New document file (PDF, JPG, PNG - max 10MB)
+      responses:
+        "200":
+          description: Document updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateDocumentResponse"
+        "400":
+          description: Invalid file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Me]
+      summary: Delete a document
+      description: Deletes a document from the user's documents hub.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: documentId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Document UUID
+      responses:
+        "200":
+          description: Document deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteDocumentResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/kyc-status:
+    get:
+      tags: [Me]
+      summary: Get KYC verification status
+      description: Returns the user's KYC verification status and details.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: KYC status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KYCStatusResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/notification-preferences:
+    get:
+      tags: [Me]
+      summary: Get notification preferences
+      description: Returns the authenticated user's notification preferences.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Notification preferences retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferencesResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      tags: [Me]
+      summary: Update notification preferences
+      description: Update the authenticated user's notification preferences.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNotificationPreferencesRequest"
+      responses:
+        "200":
+          description: Notification preferences updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferencesResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/me/delete-user:
+    delete:
+      tags: [Me]
+      summary: Soft delete user account
+      description: Soft deletes the authenticated user's account after OTP verification.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteUserRequest"
+      responses:
+        "200":
+          description: Account soft-deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteUserResponse"
+        "400":
+          description: Bad request or invalid OTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ProfileResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: User profile fetched successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          $ref: "#/components/schemas/Profile"
+
+    ProfileUpdateRequest:
+      type: object
+      properties:
+        cash_available:
+          type: number
+          example: 1500000
+        budget_min:
+          type: number
+          example: 1200000
+        budget_max:
+          type: number
+          example: 1800000
+        monthly_limit:
+          type: number
+          example: 8000
+        ltv_cap:
+          type: number
+          example: 100
+        cities:
+          type: array
+          items:
+            type: string
+          example: ["Dubai", "Abu Dhabi"]
+        goal:
+          type: number
+          example: 2999
+        horizon:
+          type: string
+          enum: [short-term, long-term, mid-term, legacy]
+          example: long-term
+        property_type:
+          type: string
+          example: apartment
+        locale:
+          type: string
+          example: en
+
+    Profile:
+      type: object
+      properties:
+        cash_available:
+          type: number
+          example: 1500000
+        budget_min:
+          type: number
+          example: 1200000
+        budget_max:
+          type: number
+          example: 1800000
+        monthly_limit:
+          type: number
+          example: 8000
+        ltv_cap:
+          type: number
+          example: 100
+        cities:
+          type: array
+          items:
+            type: string
+          example: ["Dubai", "Abu Dhabi"]
+        goal:
+          type: number
+          example: 2999
+        horizon:
+          type: string
+          enum: [short-term, long-term, mid-term, legacy]
+          example: long-term
+        property_type:
+          type: string
+          example: apartment
+        locale:
+          type: string
+          example: en
+
+    ErrorResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Something went wrong
+            success:
+              type: boolean
+              example: false
+            status:
+              type: integer
+              example: 500
+
+    MeResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: User account details fetched successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: "279e01b8-bf49-42e5-bb3f-a35a3834c38b"
+            email:
+              type: string
+              example: jose@gmail.com
+            status:
+              type: string
+              example: active
+            created_at:
+              type: string
+              format: date-time
+              example: "2025-09-27T10:45:00Z"
+
+    AccountUpdateRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "Javier"
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "Sanz Alvarez"
+        phone:
+          type: string
+          minLength: 5
+          maxLength: 20
+          example: "+971 50 852 1658"
+        language:
+          type: string
+          minLength: 2
+          maxLength: 10
+          example: "English"
+        currency:
+          type: string
+          length: 3
+          example: "USD"
+        country_of_residence:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: "United Arab Emirates"
+        profile_picture:
+          type: string
+          format: binary
+          description: Profile picture file (jpg, jpeg, png, gif, webp)
+
+    AccountUpdateResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Account information updated successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  example: "279e01b8-bf49-42e5-bb3f-a35a3834c38b"
+                email:
+                  type: string
+                  example: "javier.sanz.alvarez@proton.me"
+                first_name:
+                  type: string
+                  example: "Javier"
+                last_name:
+                  type: string
+                  example: "Sanz Alvarez"
+                phone:
+                  type: string
+                  example: "+971 50 852 1658"
+                language:
+                  type: string
+                  example: "English"
+                currency:
+                  type: string
+                  example: "USD"
+                country_of_residence:
+                  type: string
+                  example: "United Arab Emirates"
+                profile_picture:
+                  type: string
+                  nullable: true
+                  example: "https://example.com/profile.jpg"
+                status:
+                  type: string
+                  example: "active"
+
+    NotificationPreferencesResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Notification preferences retrieved successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            preferences:
+              $ref: "#/components/schemas/NotificationPreferences"
+
+    UpdateNotificationPreferencesRequest:
+      type: object
+      properties:
+        email_notifications:
+          type: boolean
+          example: true
+        marketing_campaigns:
+          type: boolean
+          example: true
+        newsletter:
+          type: boolean
+          example: true
+        sms_notifications:
+          type: boolean
+          example: false
+
+    NotificationPreferences:
+      type: object
+      properties:
+        email_notifications:
+          type: boolean
+          example: true
+        marketing_campaigns:
+          type: boolean
+          example: true
+        newsletter:
+          type: boolean
+          example: true
+        sms_notifications:
+          type: boolean
+          example: false
+
+    PhoneResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Phone number retrieved successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            phone:
+              type: string
+              nullable: true
+              example: "+971508521658"
+            masked_phone:
+              type: string
+              nullable: true
+              example: "+97****1658"
+            has_phone:
+              type: boolean
+              example: true
+
+    SendPhoneOTPRequest:
+      type: object
+      required:
+        - phone
+      properties:
+        phone:
+          type: string
+          minLength: 5
+          maxLength: 20
+          example: "+971508521658"
+          description: New phone number to be updated
+
+    SendPhoneOTPResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: OTP sent successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: OTP sent to your email successfully
+            masked_phone:
+              type: string
+              example: "+97****1658"
+
+    VerifyPhoneOTPRequest:
+      type: object
+      required:
+        - otp
+      properties:
+        otp:
+          type: string
+          length: 6
+          pattern: "^[0-9]{6}$"
+          example: "123456"
+          description: 6-digit OTP code sent to email
+
+    VerifyPhoneOTPResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Phone number updated successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Phone number updated successfully
+            user:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  example: "279e01b8-bf49-42e5-bb3f-a35a3834c38b"
+                email:
+                  type: string
+                  example: "user@example.com"
+                phone:
+                  type: string
+                  example: "+971508521658"
+                first_name:
+                  type: string
+                  example: "John"
+                last_name:
+                  type: string
+                  example: "Doe"
+
+    TwoFactorStatusResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: 2FA status retrieved successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            two_factor_enabled:
+              type: boolean
+              example: false
+            has_secret:
+              type: boolean
+              example: false
+
+    TwoFactorGenerateResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: 2FA secret generated successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            secret:
+              type: string
+              example: "JBSWY3DPEHPK3PXP"
+              description: Base32 encoded secret
+            qr_code:
+              type: string
+              example: "data:image/png;base64,iVBORw0KGgoAAAANS..."
+              description: QR code as data URL
+            manual_entry_key:
+              type: string
+              example: "JBSWY3DPEHPK3PXP"
+              description: Manual entry key for Google Authenticator
+            message:
+              type: string
+              example: "Scan the QR code with Google Authenticator app"
+
+    TwoFactorTokenRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          length: 6
+          pattern: "^[0-9]{6}$"
+          example: "123456"
+          description: 6-digit code from Google Authenticator
+
+    TwoFactorActivateResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: 2FA activated successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Two-factor authentication activated successfully"
+            two_factor_enabled:
+              type: boolean
+              example: true
+
+    TwoFactorVerifyResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: 2FA verified successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            verified:
+              type: boolean
+              example: true
+            message:
+              type: string
+              example: "2FA verification successful"
+
+    TwoFactorDisableResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: 2FA disabled successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Two-factor authentication disabled successfully"
+            two_factor_enabled:
+              type: boolean
+              example: false
+
+    DocumentsHubResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Documents hub retrieved successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            profile_status:
+              type: object
+              properties:
+                employment_status:
+                  type: string
+                  example: "Self-employed"
+                employment_status_code:
+                  type: string
+                  example: "SELF_EMPLOYED"
+            kyc_status:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [pending, verified, failed]
+                  example: "failed"
+                provider:
+                  type: string
+                  example: "iDenfy"
+                verification_date:
+                  type: string
+                  format: date-time
+                  nullable: true
+                failure_reason:
+                  type: string
+                  nullable: true
+                  example: "We could not complete your verification"
+            documents:
+              type: object
+              properties:
+                identity:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/DocumentItem"
+                address:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/DocumentItem"
+                financial:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/DocumentItem"
+                employment:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/DocumentItem"
+                other:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/DocumentItem"
+            total_documents:
+              type: integer
+              example: 5
+
+    DocumentItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        document_type_id:
+          type: string
+          format: uuid
+          example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+        document_code:
+          type: string
+          example: "PASSPORT"
+        document_name:
+          type: string
+          example: "Passport / EID"
+        document_icon:
+          type: string
+          nullable: true
+          example: "passport-icon"
+        file_name:
+          type: string
+          example: "passport_docs.pdf"
+        file_url:
+          type: string
+          example: "https://bucket.s3.amazonaws.com/documents/user123/abc123.pdf"
+        file_size:
+          type: integer
+          example: 2048576
+        mime_type:
+          type: string
+          example: "application/pdf"
+        status:
+          type: string
+          enum: [pending_verification, verified, rejected]
+          example: "verified"
+        uploaded_at:
+          type: string
+          format: date-time
+          example: "2025-10-13T05:00:00Z"
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-10-13T06:00:00Z"
+        rejection_reason:
+          type: string
+          nullable: true
+
+    UploadDocumentResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Document uploaded successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 201
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Document uploaded successfully"
+            document:
+              $ref: "#/components/schemas/DocumentItem"
+
+    UpdateDocumentResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Document updated successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Document updated successfully"
+            document:
+              $ref: "#/components/schemas/DocumentItem"
+
+    DeleteDocumentResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Document deleted successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: "Document deleted successfully"
+            document_id:
+              type: string
+              format: uuid
+              example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+    KYCStatusResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: KYC status retrieved successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [pending, verified, failed]
+              example: "failed"
+            provider:
+              type: string
+              example: "iDenfy"
+            verification_date:
+              type: string
+              format: date-time
+              nullable: true
+            failure_reason:
+              type: string
+              nullable: true
+              example: "We could not complete your verification"
+            can_retry:
+              type: boolean
+              example: true
+
+    DeleteUserRequest:
+      type: object
+      required:
+        - otp
+      properties:
+        otp:
+          type: string
+          minLength: 6
+          maxLength: 6
+          example: "123456"
+          description: OTP code sent to user's email for account deletion verification
+
+    DeleteUserResponse:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Account soft-deleted successfully
+            success:
+              type: boolean
+              example: true
+            status:
+              type: integer
+              example: 200
+        data:
+          type: object
+          properties:
+            user_id:
+              type: string
+              format: uuid
+              example: "279e01b8-bf49-42e5-bb3f-a35a3834c38b"
+            deleted_at:
+              type: string
+              format: date-time
+              example: "2025-10-13T05:00:00Z"

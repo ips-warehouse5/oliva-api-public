@@ -1,0 +1,112 @@
+openapi: 3.0.3
+info:
+  title: Olivia Deposits API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Deposits
+paths:
+  /v1/deposits:
+    post:
+      tags: [Deposits]
+      summary: Create deposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDepositRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+    get:
+      tags: [Deposits]
+      summary: List deposits
+      parameters:
+        - in: query
+          name: closing_process_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deposit"
+  /v1/deposits/{id}:
+    get:
+      tags: [Deposits]
+      summary: Get deposit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Fetched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+        "404":
+          description: Not found
+    put:
+      tags: [Deposits]
+      summary: Update deposit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDepositRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deposit"
+        "404":
+          description: Not found
+components:
+  schemas:
+    CreateDepositRequest:
+      type: object
+      required: [closing_process_id, amount]
+      properties:
+        closing_process_id: { type: string, format: uuid }
+        amount: { type: number }
+        currency: { type: string }
+        due_at: { type: string, format: date-time }
+        provider_meta: { type: object }
+    UpdateDepositRequest:
+      type: object
+      properties:
+        status: { type: string }
+        payment_reference: { type: string, nullable: true }
+        provider_meta: { type: object }
+    Deposit:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        closing_process_id: { type: string, format: uuid }
+        amount: { type: number }
+        currency: { type: string }
+        status: { type: string }
+        provider_meta: { type: object }

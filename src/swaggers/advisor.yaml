@@ -1,0 +1,437 @@
+openapi: 3.0.3
+info:
+  title: Demo API
+  version: 1.0.0
+  description: Demo API documentation
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: Advisors
+    description: Advisor Management Endpoints
+
+paths:
+  /v1/advisors/assign:
+    get:
+      tags: [Advisors]
+      summary: Get assigned advisor by financing type or default
+      description: |
+        Retrieves an advisor based on financing type or returns the default advisor.
+
+        **Features:**
+        - Returns advisor for specific financing type if provided
+        - Falls back to default advisor if no specific financing type match
+        - Includes advisor details and financing type information
+        - When `financing_type_id` is provided, returns detailed financing type information including:
+          - Localized title and description
+          - Interest rate range based on available products
+          - Feature list with localized text
+          - Slug and metadata
+
+        **Authentication:** Not required (public endpoint)
+        **Localization:** Supports language via `locale` header
+      parameters:
+        - name: financing_type_id
+          in: query
+          description: Optional UUID of financing type to find specific advisor
+          required: false
+          schema:
+            type: string
+            format: uuid
+            example: "123e4567-e89b-12d3-a456-426614174000"
+      responses:
+        "200":
+          description: Advisor retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisorAssignSuccessResponse"
+        "400":
+          description: Invalid financing type ID format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No advisor found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/advisors:
+    get:
+      tags: [Advisors]
+      summary: Get all advisors with financing types
+      description: |
+        Retrieves all active advisors with their associated financing types.
+
+        **Features:**
+        - Returns all active advisors
+        - Includes financing type associations
+        - Ordered by advisor name
+
+        **Authentication:** Required (bearer token)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Advisors retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisorsListSuccessResponse"
+        "401":
+          description: Unauthorized - Invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/advisors/{id}:
+    get:
+      tags: [Advisors]
+      summary: Get advisor by ID
+      description: |
+        Retrieves a specific advisor by ID with their financing types.
+
+        **Features:**
+        - Returns specific advisor details
+        - Includes all associated financing types
+        - Returns advisor even if inactive
+
+        **Authentication:** Required (bearer token)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Advisor UUID
+          required: true
+          schema:
+            type: string
+            format: uuid
+            example: "123e4567-e89b-12d3-a456-426614174000"
+      responses:
+        "200":
+          description: Advisor retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisorDetailSuccessResponse"
+        "400":
+          description: Invalid advisor ID format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized - Invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Advisor not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Authorization header using the Bearer scheme
+
+  schemas:
+    Advisor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Advisor unique identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        full_name:
+          type: string
+          description: Advisor's full name
+          example: "John Smith"
+        title:
+          type: string
+          nullable: true
+          description: Advisor's professional title
+          example: "Senior Mortgage Advisor"
+        headline_kpi:
+          type: string
+          nullable: true
+          description: Advisor's key performance headline
+          example: "15+ years experience, 1000+ successful deals"
+        typical_response_sla:
+          type: string
+          nullable: true
+          description: Typical response time SLA
+          example: "Within 2 hours"
+        avatar_url:
+          type: string
+          nullable: true
+          description: URL to advisor's profile picture
+          example: "https://example.com/avatars/john-smith.jpg"
+        is_active:
+          type: boolean
+          description: Whether the advisor is currently active
+          example: true
+        is_default:
+          type: boolean
+          description: Whether this is the default advisor
+          example: false
+        financing_type:
+          $ref: "#/components/schemas/FinancingType"
+
+    FinancingType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Financing type unique identifier
+          example: "456e7890-e89b-12d3-a456-426614174001"
+        slug:
+          type: string
+          description: Financing type slug
+          example: "mortgage"
+        title:
+          type: string
+          description: Localized financing type title
+          example: "Mortgage"
+        description:
+          type: string
+          description: Localized financing type description
+          example: "Traditional mortgage financing for property purchase"
+        interest_rate_range:
+          type: string
+          description: Formatted interest rate range
+          example: "3.5% - 6.8%"
+        interest_rate_min:
+          type: number
+          description: Minimum interest rate
+          example: 3.5
+        interest_rate_max:
+          type: number
+          description: Maximum interest rate
+          example: 6.8
+        features:
+          type: array
+          description: Array of financing features
+          items:
+            $ref: "#/components/schemas/FinancingFeature"
+        is_active:
+          type: boolean
+          description: Whether the financing type is active
+          example: true
+
+    FinancingFeature:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Feature unique identifier
+          example: "789e0123-e89b-12d3-a456-426614174003"
+        text:
+          type: string
+          description: Localized feature text
+          example: "Fixed interest rate for the entire term"
+        sort_order:
+          type: integer
+          description: Feature display order
+          example: 1
+
+    SimpleFinancingType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Financing type unique identifier
+          example: "456e7890-e89b-12d3-a456-426614174001"
+        name:
+          type: string
+          description: Financing type name
+          example: "Mortgage"
+        code:
+          type: string
+          description: Financing type code
+          example: "MORTGAGE"
+
+    AdvisorFinancingType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Association unique identifier
+          example: "789e0123-e89b-12d3-a456-426614174002"
+        is_default:
+          type: boolean
+          description: Whether this is the default association
+          example: false
+        financingType:
+          $ref: "#/components/schemas/SimpleFinancingType"
+
+    AdvisorWithFinancingTypes:
+      allOf:
+        - $ref: "#/components/schemas/Advisor"
+        - type: object
+          properties:
+            financingTypes:
+              type: array
+              description: Array of financing types associated with this advisor
+              items:
+                $ref: "#/components/schemas/AdvisorFinancingType"
+
+    ResponseWrapper:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            message:
+              type: string
+              description: Response message
+            success:
+              type: boolean
+              description: Success status
+            status:
+              type: integer
+              format: int32
+              description: HTTP status code
+          required:
+            - message
+            - success
+            - status
+        data:
+          type: object
+          description: Response data
+          nullable: true
+      required:
+        - meta
+        - data
+
+    SuccessResponse:
+      allOf:
+        - $ref: "#/components/schemas/ResponseWrapper"
+        - type: object
+          properties:
+            meta:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: true
+                status:
+                  type: integer
+                  example: 200
+
+    ErrorResponse:
+      allOf:
+        - $ref: "#/components/schemas/ResponseWrapper"
+        - type: object
+          properties:
+            meta:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                  example: false
+            data:
+              type: object
+              nullable: true
+              example: null
+
+    AdvisorAssignSuccessResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessResponse"
+        - type: object
+          properties:
+            meta:
+              type: object
+              properties:
+                message:
+                  type: string
+                  example: "Advisor retrieved successfully"
+                success:
+                  type: boolean
+                  example: true
+                status:
+                  type: integer
+                  example: 200
+            data:
+              $ref: "#/components/schemas/Advisor"
+
+    AdvisorsListSuccessResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessResponse"
+        - type: object
+          properties:
+            meta:
+              type: object
+              properties:
+                message:
+                  type: string
+                  example: "Advisors retrieved successfully"
+                success:
+                  type: boolean
+                  example: true
+                status:
+                  type: integer
+                  example: 200
+            data:
+              type: array
+              description: Array of advisors with their financing types
+              items:
+                $ref: "#/components/schemas/AdvisorWithFinancingTypes"
+
+    AdvisorDetailSuccessResponse:
+      allOf:
+        - $ref: "#/components/schemas/SuccessResponse"
+        - type: object
+          properties:
+            meta:
+              type: object
+              properties:
+                message:
+                  type: string
+                  example: "Advisor retrieved successfully"
+                success:
+                  type: boolean
+                  example: true
+                status:
+                  type: integer
+                  example: 200
+            data:
+              $ref: "#/components/schemas/AdvisorWithFinancingTypes"

@@ -1,0 +1,14 @@
+{
+  "development": {
+    "url": "postgres://postgres:Dev@123@127.0.0.1:5432/oliva_dev",
+    "dialect": "postgres"
+  },
+  "test": {
+    "url": "postgres://postgres:Dev@123@127.0.0.1:5432/oliva_test",
+    "dialect": "postgres"
+  },
+  "production": {
+    "url": "postgres://postgres:YOUR_PASSWORD@127.0.0.1:5432/oliva_prod",
+    "dialect": "postgres"
+  }
+}

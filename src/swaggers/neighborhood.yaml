@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: Neighborhood Intelligence API
+  version: 1.0.0
+  description: Endpoints for market averages, comps, and deep dive insights for neighborhoods.
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: Neighborhood
+    description: Neighborhood intelligence (market, comps, deep dive)
+
+paths:
+  /v1/neighborhoods/{id}/market:
+    get:
+      tags: [Neighborhood]
+      summary: Get neighborhood market averages
+      parameters:
+        - $ref: "#/components/parameters/NeighborhoodId"
+      responses:
+        "200":
+          description: Market averages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodMarketResponse"
+
+  /v1/neighborhoods/{id}/comps:
+    get:
+      tags: [Neighborhood]
+      summary: Get comparable listings (comps)
+      parameters:
+        - $ref: "#/components/parameters/NeighborhoodId"
+      responses:
+        "200":
+          description: Comparable listings JSON
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodCompsResponse"
+
+  /v1/neighborhoods/{id}/deep-dive:
+    get:
+      tags: [Neighborhood]
+      summary: Get neighborhood deep dive (lifestyle & infrastructure)
+      parameters:
+        - $ref: "#/components/parameters/NeighborhoodId"
+      responses:
+        "200":
+          description: Deep dive JSON
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodDeepDiveResponse"
+
+components:
+  parameters:
+    NeighborhoodId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Neighborhood ID
+
+  schemas:
+    Meta:
+      type: object
+      properties:
+        message: { type: string }
+        success: { type: boolean }
+        status: { type: integer }
+
+    NeighborhoodMarketResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            avg_price_sqm: { type: number }
+            avg_rent: { type: number }
+            avg_vacancy_days: { type: number }
+
+    NeighborhoodCompsResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            comps_json:
+              type: array
+              items: { type: object }
+
+    NeighborhoodDeepDiveResponse:
+      type: object
+      properties:
+        meta:
+          $ref: "#/components/schemas/Meta"
+        data:
+          type: object
+          properties:
+            deep_dive_json: { type: object }

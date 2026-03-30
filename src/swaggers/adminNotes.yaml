@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info:
+  title: Olivia Admin Notes API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: AdminNotes
+paths:
+  /v1/admin-notes:
+    post:
+      tags: [AdminNotes]
+      summary: Create admin note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdminNoteRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminNote"
+    get:
+      tags: [AdminNotes]
+      summary: List admin notes
+      parameters:
+        - in: query
+          name: closing_process_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: author_id
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminNote"
+components:
+  schemas:
+    CreateAdminNoteRequest:
+      type: object
+      required: [closing_process_id, author_id, content, visibility]
+      properties:
+        closing_process_id: { type: string, format: uuid }
+        author_id: { type: string, format: uuid }
+        content: { type: string }
+        visibility: { type: string, enum: [internal, public] }
+    AdminNote:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        closing_process_id: { type: string, format: uuid }
+        author_id: { type: string, format: uuid }
+        content: { type: string }
+        visibility: { type: string }
+        created_at: { type: string, format: date-time }

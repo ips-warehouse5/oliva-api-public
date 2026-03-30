@@ -1,0 +1,1031 @@
+paths:
+  /v1/admin-lender-products:
+    post:
+      tags:
+      - Admin API For Lender Products
+      summary: Create a new lender product
+      description: Create a new lender product with optional multilingual translations
+      security:
+      - Authorization: []
+      parameters:
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+        description: Language code for response translations (defaults to 'en' if not provided)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - bank_id
+              - type
+              - market
+              properties:
+                bank_id:
+                  type: string
+                  format: uuid
+                  description: UUID of the bank/lender
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                type:
+                  type: string
+                  description: Product type (e.g., fixed, variable, commercial, islamic)
+                  example: "fixed"
+                  minLength: 1
+                  maxLength: 50
+                market:
+                  type: string
+                  description: 2-letter country code
+                  example: "ae"
+                  minLength: 2
+                  maxLength: 2
+                residency:
+                  type: string
+                  enum: [res, nonres, both]
+                  default: both
+                  description: Residency requirement
+                  example: "both"
+                employment_allowed:
+                  type: array
+                  items:
+                    type: string
+                    enum: [employed, self, company]
+                  description: Array of allowed employment types
+                  example: ["employed", "self"]
+                apr_min:
+                  type: number
+                  format: decimal
+                  minimum: 0
+                  maximum: 100
+                  description: Minimum APR percentage
+                  example: 3.5
+                apr_max:
+                  type: number
+                  format: decimal
+                  minimum: 0
+                  maximum: 100
+                  description: Maximum APR percentage
+                  example: 8.9
+                ltv_max:
+                  type: number
+                  format: decimal
+                  minimum: 0
+                  maximum: 100
+                  description: Maximum LTV percentage
+                  example: 80.0
+                tenor_min:
+                  type: integer
+                  minimum: 0
+                  maximum: 50
+                  description: Minimum tenure in years
+                  example: 5
+                tenor_max:
+                  type: integer
+                  minimum: 0
+                  maximum: 50
+                  description: Maximum tenure in years
+                  example: 25
+                fees:
+                  type: object
+                  description: JSON object containing various fees
+                  example: {"processing": 1000, "arrangement": 500}
+                label_key:
+                  type: string
+                  maxLength: 100
+                  description: Translation key for product label
+                  example: "home_loan_fixed"
+                notes_key:
+                  type: string
+                  maxLength: 100
+                  description: Translation key for product notes
+                  example: "home_loan_fixed_notes"
+                availability_state:
+                  type: string
+                  enum: [active, inactive, coming_soon, discontinued]
+                  default: active
+                  description: Current availability state
+                  example: "active"
+                # Legacy fields for backward compatibility
+                lender_id:
+                  type: string
+                  format: uuid
+                  description: "[DEPRECATED] Use bank_id instead"
+                  example: "550e8400-e29b-41d4-a716-446655440000"
+                financing_category_id:
+                  type: string
+                  format: uuid
+                  description: UUID of the financing category
+                  example: "770e8400-e29b-41d4-a716-446655440000"
+                product_code:
+                  type: string
+                  maxLength: 50
+                  description: Product code identifier
+                  example: "HLF001"
+                term_months:
+                  type: integer
+                  minimum: 0
+                  maximum: 600
+                  description: "[DEPRECATED] Use tenor_min/tenor_max instead"
+                  example: 300
+                rate_type:
+                  type: string
+                  enum: [fixed, variable, mixed]
+                  description: "[DEPRECATED] Use type instead"
+                  example: "fixed"
+                headline_range_min_pct:
+                  type: number
+                  format: decimal
+                  minimum: 0
+                  maximum: 100
+                  description: "[DEPRECATED] Use apr_min instead"
+                  example: 3.5
+                headline_range_max_pct:
+                  type: number
+                  format: decimal
+                  minimum: 0
+                  maximum: 100
+                  description: "[DEPRECATED] Use apr_max instead"
+                  example: 8.9
+                min_downpayment_pct:
+                  type: number
+                  format: decimal
+                  minimum: 0
+                  maximum: 100
+                  description: Minimum downpayment percentage
+                  example: 20.0
+                max_ltv_pct:
+                  type: number
+                  format: decimal
+                  minimum: 0
+                  maximum: 100
+                  description: "[DEPRECATED] Use ltv_max instead"
+                  example: 80.0
+                early_settlement_rules:
+                  type: object
+                  description: JSON object containing early settlement rules
+                  example: {"penalty_percentage": 1.5, "waiver_period_months": 12}
+                is_active:
+                  type: boolean
+                  default: true
+                  description: "[DEPRECATED] Use availability_state instead"
+                  example: true
+                translations:
+                  type: array
+                  description: List of marketing content translations for different languages
+                  items:
+                    type: object
+                    required:
+                    - lang_id
+                    properties:
+                      lang_id:
+                        type: string
+                        format: uuid
+                        description: UUID of the target language
+                        example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                      marketing_title:
+                        type: string
+                        maxLength: 200
+                        description: Marketing title for the product
+                        example: "Fixed Rate Home Loan"
+                      marketing_bullets:
+                        type: array
+                        items:
+                          type: string
+                        description: Array of marketing bullet points
+                        example: ["Low fixed rates", "Fast approval", "No hidden fees"]
+            example:
+              bank_id: "550e8400-e29b-41d4-a716-446655440000"
+              type: "fixed"
+              market: "ae"
+              residency: "both"
+              employment_allowed: ["employed", "self"]
+              apr_min: 3.5
+              apr_max: 8.9
+              ltv_max: 80.0
+              tenor_min: 5
+              tenor_max: 25
+              fees: {"processing": 1000, "arrangement": 500}
+              label_key: "home_loan_fixed"
+              availability_state: "active"
+              financing_category_id: "770e8400-e29b-41d4-a716-446655440000"
+              product_code: "HLF001"
+              translations:
+              - lang_id: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+                marketing_title: "Fixed Rate Home Loan"
+                marketing_bullets: ["Low fixed rates", "Fast approval", "No hidden fees"]
+      responses:
+        '201':
+          description: Lender product created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender product created successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 201
+                    required: [ message, success, status ]
+                  data:
+                    $ref: '#/components/schemas/LenderProduct'
+                required: [ meta, data ]
+        '400':
+          description: Bad request - validation error or missing required fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - lender product with this combination already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+      - Admin API For Lender Products
+      summary: Get all lender products
+      description: Retrieve all lender products with optional filtering and pagination
+      parameters:
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+          enum: [ en, ar, es, ru, zh, hi ]
+        description: Language code for translation filtering (defaults to 'en' if not provided)
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          example: 1
+        description: Page number for pagination (starts from 1)
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 10
+        description: Number of items per page (max 100)
+      - in: query
+        name: bank_id
+        schema:
+          type: string
+          format: uuid
+        description: Filter by bank/lender ID
+        example: "550e8400-e29b-41d4-a716-446655440000"
+      - in: query
+        name: lender_id
+        schema:
+          type: string
+          format: uuid
+        description: "[DEPRECATED] Filter by lender ID (use bank_id instead)"
+        example: "550e8400-e29b-41d4-a716-446655440000"
+      - in: query
+        name: financing_category_id
+        schema:
+          type: string
+          format: uuid
+        description: Filter by financing category ID
+        example: "770e8400-e29b-41d4-a716-446655440000"
+      - in: query
+        name: market
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 2
+        description: Filter by market (2-letter country code)
+        example: "ae"
+      - in: query
+        name: type
+        schema:
+          type: string
+        description: Filter by product type
+        example: "fixed"
+      - in: query
+        name: residency
+        schema:
+          type: string
+          enum: [res, nonres, both]
+        description: Filter by residency requirement
+        example: "both"
+      - in: query
+        name: availability_state
+        schema:
+          type: string
+          enum: [active, inactive, coming_soon, discontinued]
+        description: Filter by availability state
+        example: "active"
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        description: "[DEPRECATED] Filter by active status (use availability_state instead)"
+        example: true
+      responses:
+        '200':
+          description: Lender products retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender products retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    oneOf:
+                    - type: array
+                      items:
+                        $ref: '#/components/schemas/LenderProduct'
+                      description: List of lender products when no pagination is specified
+                    - type: object
+                      properties:
+                        products:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/LenderProduct'
+                          description: List of lender products for current page
+                        pagination:
+                          $ref: '#/components/schemas/PaginationInfo'
+                      description: Paginated response when page/limit parameters are provided
+                required: [ meta, data ]
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lender-products/bulk:
+    post:
+      tags:
+      - Admin API For Lender Products
+      summary: Bulk create lender products
+      description: Create multiple lender products in a single request (max 50 products)
+      security:
+      - Authorization: []
+      parameters:
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+        description: Language code for response translations (defaults to 'en' if not provided)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - products
+              properties:
+                products:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  description: Array of lender products to create (max 50)
+                  items:
+                    type: object
+                    required:
+                    - bank_id
+                    - type
+                    - market
+                    properties:
+                      bank_id:
+                        type: string
+                        format: uuid
+                        description: UUID of the bank/lender
+                      type:
+                        type: string
+                        description: Product type
+                        minLength: 1
+                        maxLength: 50
+                      market:
+                        type: string
+                        description: 2-letter country code
+                        minLength: 2
+                        maxLength: 2
+                      # ... (same properties as single create)
+            example:
+              products:
+              - bank_id: "550e8400-e29b-41d4-a716-446655440000"
+                type: "fixed"
+                market: "ae"
+                residency: "both"
+                apr_min: 3.5
+                apr_max: 8.9
+              - bank_id: "550e8400-e29b-41d4-a716-446655440000"
+                type: "variable"
+                market: "ae"
+                residency: "res"
+                apr_min: 2.8
+                apr_max: 7.5
+      responses:
+        '201':
+          description: Lender products created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender products created successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 201
+                    required: [ message, success, status ]
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "2 lender products created successfully"
+                      products:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LenderProduct'
+                    required: [ message, products ]
+                required: [ meta, data ]
+        '400':
+          description: Bad request - validation error or invalid products array
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - one or more products already exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lender-products/by-lender/{lender_id}:
+    get:
+      tags:
+      - Admin API For Lender Products
+      summary: Get lender products by lender
+      description: Retrieve all products for a specific lender
+      parameters:
+      - in: path
+        name: lender_id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: The unique identifier of the lender
+        example: "550e8400-e29b-41d4-a716-446655440000"
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+          enum: [ en, ar, es, ru, zh, hi ]
+        description: Language code for translation filtering (defaults to 'en' if not provided)
+      responses:
+        '200':
+          description: Lender products retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender products retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LenderProduct'
+                required: [ meta, data ]
+        '400':
+          description: Bad request - invalid lender ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/admin-lender-products/{id}:
+    get:
+      tags:
+      - Admin API For Lender Products
+      summary: Get a lender product by ID
+      description: Retrieve a specific lender product by its unique identifier
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: The unique identifier of the lender product
+        example: "880e8400-e29b-41d4-a716-446655440000"
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+          enum: [ en, ar, es, ru, zh, hi ]
+        description: Language code for translation filtering (defaults to 'en' if not provided)
+      responses:
+        '200':
+          description: Lender product retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender product retrieved successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    $ref: '#/components/schemas/LenderProduct'
+                required: [ meta, data ]
+        '400':
+          description: Bad request - invalid product ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Lender product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+      - Admin API For Lender Products
+      summary: Update a lender product
+      description: Update an existing lender product's information and translations
+      security:
+      - Authorization: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: The unique identifier of the lender product to update
+        example: "880e8400-e29b-41d4-a716-446655440000"
+      - in: header
+        name: locale
+        schema:
+          type: string
+          example: en
+        description: Language code for response translations (defaults to 'en' if not provided)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                # Same properties as create, but all optional
+                bank_id:
+                  type: string
+                  format: uuid
+                  description: UUID of the bank/lender
+                type:
+                  type: string
+                  description: Product type
+                  minLength: 1
+                  maxLength: 50
+                market:
+                  type: string
+                  description: 2-letter country code
+                  minLength: 2
+                  maxLength: 2
+                # ... (other properties as in create schema)
+      responses:
+        '200':
+          description: Lender product updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender product updated successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    $ref: '#/components/schemas/LenderProduct'
+                required: [ meta, data ]
+        '400':
+          description: Bad request - invalid product ID or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Lender product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - lender product with this combination already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+      - Admin API For Lender Products
+      summary: Delete a lender product
+      description: Soft delete a lender product (marks as deleted without removing from database)
+      security:
+      - Authorization: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: The unique identifier of the lender product to delete
+        example: "880e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Lender product deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender product deleted successfully"
+                      success:
+                        type: boolean
+                        example: true
+                      status:
+                        type: integer
+                        example: 200
+                    required: [ message, success, status ]
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Lender product deleted successfully"
+                    required: [ message ]
+                required: [ meta, data ]
+        '400':
+          description: Bad request - invalid product ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Lender product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    LenderProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the lender product
+          example: "880e8400-e29b-41d4-a716-446655440000"
+        # Primary fields
+        bank_id:
+          type: string
+          format: uuid
+          description: UUID of the bank/lender
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        type:
+          type: string
+          description: Product type
+          example: "fixed"
+        market:
+          type: string
+          description: 2-letter country code
+          example: "ae"
+        residency:
+          type: string
+          enum: [res, nonres, both]
+          description: Residency requirement
+          example: "both"
+        employment_allowed:
+          type: array
+          items:
+            type: string
+            enum: [employed, self, company]
+          nullable: true
+          description: Array of allowed employment types
+          example: ["employed", "self"]
+        apr_min:
+          type: number
+          format: decimal
+          nullable: true
+          description: Minimum APR percentage
+          example: 3.5
+        apr_max:
+          type: number
+          format: decimal
+          nullable: true
+          description: Maximum APR percentage
+          example: 8.9
+        ltv_max:
+          type: number
+          format: decimal
+          nullable: true
+          description: Maximum LTV percentage
+          example: 80.0
+        tenor_min:
+          type: integer
+          nullable: true
+          description: Minimum tenure in years
+          example: 5
+        tenor_max:
+          type: integer
+          nullable: true
+          description: Maximum tenure in years
+          example: 25
+        fees:
+          type: object
+          nullable: true
+          description: JSON object containing various fees
+          example: {"processing": 1000, "arrangement": 500}
+        label_key:
+          type: string
+          nullable: true
+          description: Translation key for product label
+          example: "home_loan_fixed"
+        notes_key:
+          type: string
+          nullable: true
+          description: Translation key for product notes
+          example: "home_loan_fixed_notes"
+        availability_state:
+          type: string
+          enum: [active, inactive, coming_soon, discontinued]
+          description: Current availability state
+          example: "active"
+        # Legacy fields
+        lender_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: "[DEPRECATED] Use bank_id instead"
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        financing_category_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: UUID of the financing category
+          example: "770e8400-e29b-41d4-a716-446655440000"
+        product_code:
+          type: string
+          nullable: true
+          description: Product code identifier
+          example: "HLF001"
+        is_active:
+          type: boolean
+          description: "[DEPRECATED] Use availability_state instead"
+          example: true
+        # Relations
+        bank:
+          $ref: '#/components/schemas/Lender'
+        lender:
+          $ref: '#/components/schemas/Lender'
+        financing_category:
+          $ref: '#/components/schemas/FinancingCategory'
+        translations:
+          type: array
+          description: List of translations for different languages
+          items:
+            $ref: '#/components/schemas/LenderProductTranslation'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the product was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the product was last updated
+          example: "2024-01-16T14:45:00.000Z"
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the product was deleted
+          example: null
+      required:
+      - id
+      - bank_id
+      - type
+      - market
+      - residency
+      - availability_state
+      - is_active
+      - created_at
+      - updated_at
+      - deleted_at
+
+    LenderProductTranslation:
+      type: object
+      description: Translation of lender product information for a specific language
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the translation
+          example: "990e8400-e29b-41d4-a716-446655440001"
+        lender_product_id:
+          type: string
+          format: uuid
+          description: ID of the associated lender product
+          example: "880e8400-e29b-41d4-a716-446655440000"
+        lang_id:
+          type: string
+          format: uuid
+          description: ID of the associated language
+          example: "a3bf04a7-d4f9-46cf-a032-8956ff9419a8"
+        marketing_title:
+          type: string
+          nullable: true
+          description: Marketing title for the product
+          example: "Fixed Rate Home Loan"
+        marketing_bullets:
+          type: array
+          items:
+            type: string
+          nullable: true
+          description: Array of marketing bullet points
+          example: ["Low fixed rates", "Fast approval", "No hidden fees"]
+        language:
+          $ref: '#/components/schemas/Language'
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the translation was created
+          example: "2024-01-15T10:30:00.000Z"
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was last updated
+          example: null
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp when the translation was deleted
+          example: null
+      required:
+      - id
+      - lender_product_id
+      - lang_id
+      - marketing_title
+      - marketing_bullets
+      - language
+      - created_at
+      - updated_at
+      - deleted_at
+
+    FinancingCategory:
+      type: object
+      description: Financing category information
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the financing category
+          example: "770e8400-e29b-41d4-a716-446655440000"
+        code:
+          type: string
+          description: Category code
+          example: "HOME_LOAN"
+        name:
+          type: string
+          description: Category name
+          example: "Home Loan"
+        is_active:
+          type: boolean
+          description: Whether the category is active
+          example: true
+      required:
+      - id
+      - code
+      - name
+      - is_active

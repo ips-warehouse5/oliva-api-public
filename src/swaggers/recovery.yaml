@@ -1,0 +1,161 @@
+openapi: 3.0.3
+info:
+  title: Demo API
+  version: 1.0.0
+  description: API documentation for phone recovery endpoints
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+servers:
+  - url: http://localhost:8000/api
+
+tags:
+  - name: Recovery
+    description: Endpoints for phone number recovery via email and OTP
+
+paths:
+  /v1/recovery/recover-phone/request:
+    post:
+      tags: [Recovery]
+      summary: Request phone recovery link via email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: jose@gmail.com
+                  description: User's registered email
+                isDebugMode:
+                  type: boolean
+                  example: true
+                  description: If true, reset link is included in response for testing
+      responses:
+        "200":
+          description: Recovery link sent successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        { type: string, example: Reset link sent successfully. }
+                      success: { type: boolean, example: true }
+                      status: { type: integer, example: 200 }
+                  data:
+                    type: object
+                    properties:
+                      success: { type: boolean, example: true }
+                      message:
+                        {
+                          type: string,
+                          example: Recovery link sent to your email,
+                        }
+                      resetLink:
+                        {
+                          type: string,
+                          example: "http://localhost:8081/recover-phone?token=045e37d3995c52fd4c4bd197314e39cd8fd6dde1ef78508113ecced06d76a7d5",
+                        }
+
+  /v1/recovery/recover-phone/confirm:
+    post:
+      tags: [Recovery]
+      summary: Confirm phone recovery and send OTP to new phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPhone]
+              properties:
+                token:
+                  type: string
+                  example: be04c71f82de69229dca09d5f8a6f581807ad5e56e4f907f63c445b5df4d9b59
+                  description: Token from recovery email link
+                newPhone:
+                  type: string
+                  example: "+919952162131"
+                  description: New phone number to update
+      responses:
+        "200":
+          description: OTP sent successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message: { type: string, example: OTP sent successfully. }
+                      success: { type: boolean, example: true }
+                      status: { type: integer, example: 200 }
+                  data:
+                    type: object
+                    properties:
+                      success: { type: boolean, example: true }
+                      user_id:
+                        {
+                          type: string,
+                          format: uuid,
+                          example: f3d5f8ee-6f8d-4a57-b1a9-f4d8e570b816,
+                        }
+
+  /v1/recovery/recover-phone/verify-phone:
+    post:
+      tags: [Recovery]
+      summary: Verify OTP and update phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, phoneNumber, otp]
+              properties:
+                token:
+                  type: string
+                  example: be04c71f82de69229dca09d5f8a6f581807ad5e56e4f907f63c445b5df4d9b59
+                  description: Token from recovery confirmation
+                phoneNumber:
+                  type: string
+                  example: "+919952162131"
+                  description: Phone number where OTP was sent
+                otp:
+                  type: string
+                  example: "840732"
+                  description: OTP received on phone
+      responses:
+        "200":
+          description: OTP verified and phone updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    properties:
+                      message:
+                        { type: string, example: OTP Verified successfully. }
+                      success: { type: boolean, example: true }
+                      status: { type: integer, example: 200 }
+                  data:
+                    type: object
+                    properties:
+                      success: { type: boolean, example: true }
+                      message:
+                        {
+                          type: string,
+                          example: OTP verified successfully and Updated phone number,
+                        }

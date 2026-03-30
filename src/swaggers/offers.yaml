@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: Olivia Offers API
+  version: 1.0.0
+  description: CRUD for Offers
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Offers
+paths:
+  /v1/offers:
+    post:
+      tags: [Offers]
+      summary: Create offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOfferRequest"
+      responses:
+        "201":
+          description: Offer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+    get:
+      tags: [Offers]
+      summary: List offers
+      parameters:
+        - in: query
+          name: listing_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: buyer_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 50 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0 }
+      responses:
+        "200":
+          description: Offers list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Offer"
+  /v1/offers/{id}:
+    get:
+      tags: [Offers]
+      summary: Get offer by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Offer fetched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+        "404":
+          description: Not found
+    put:
+      tags: [Offers]
+      summary: Update offer
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOfferRequest"
+      responses:
+        "200":
+          description: Offer updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+        "404":
+          description: Not found
+components:
+  schemas:
+    CreateOfferRequest:
+      type: object
+      required: [listing_id, buyer_id, amount]
+      properties:
+        listing_id: { type: string, format: uuid }
+        buyer_id: { type: string, format: uuid }
+        amount: { type: number }
+        currency: { type: string }
+        offer_metadata: { type: object }
+    UpdateOfferRequest:
+      type: object
+      properties:
+        status: { type: string }
+        is_active: { type: boolean }
+        offer_metadata: { type: object }
+        amount: { type: number }
+    Offer:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        listing_id: { type: string, format: uuid }
+        buyer_id: { type: string, format: uuid }
+        amount: { type: number }
+        currency: { type: string }
+        status: { type: string }

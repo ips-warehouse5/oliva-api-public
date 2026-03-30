@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: Olivia Closing Documents API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: ClosingDocuments
+paths:
+  /v1/closing-documents:
+    post:
+      tags: [ClosingDocuments]
+      summary: Create closing document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClosingDocumentRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosingDocument"
+    get:
+      tags: [ClosingDocuments]
+      summary: List documents
+      parameters:
+        - in: query
+          name: closing_process_id
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClosingDocument"
+  /v1/closing-documents/{id}:
+    get:
+      tags: [ClosingDocuments]
+      summary: Get document
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Fetched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosingDocument"
+        "404":
+          description: Not found
+    put:
+      tags: [ClosingDocuments]
+      summary: Update document
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateClosingDocumentRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosingDocument"
+        "404":
+          description: Not found
+  /v1/closing-documents/process/{processId}:
+    get:
+      tags: [ClosingDocuments]
+      summary: List documents by process
+      parameters:
+        - in: path
+          name: processId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClosingDocument"
+components:
+  schemas:
+    CreateClosingDocumentRequest:
+      type: object
+      required: [closing_process_id, type, uploaded_by, url]
+      properties:
+        closing_process_id: { type: string, format: uuid }
+        type: { type: string }
+        uploaded_by: { type: string, format: uuid }
+        url: { type: string }
+        name: { type: string }
+        provider_meta: { type: object }
+    UpdateClosingDocumentRequest:
+      type: object
+      properties:
+        url: { type: string }
+        name: { type: string }
+        status: { type: string }
+        provider_meta: { type: object }
+    ClosingDocument:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        closing_process_id: { type: string, format: uuid }
+        type: { type: string }
+        uploaded_by: { type: string, format: uuid }
+        url: { type: string }
+        name: { type: string }
+        status: { type: string }
+        provider_meta: { type: object }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
